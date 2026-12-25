@@ -1,0 +1,1 @@
+{ "name": "Slice.Show", "rootNamespace": "Slice", "references": ["Slice.Core", "UnityEngine.UI", "Unity.RenderPipelines.Universal.Runtime"], "overrideReferences": true, "precompiledReferences": ["Newtonsoft.Json.dll"], "autoReferenced": true }

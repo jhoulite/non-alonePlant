@@ -1,0 +1,1 @@
+{ "name": "Slice.Game", "rootNamespace": "Slice", "references": ["Slice.Core", "Slice.Rules", "Slice.Show", "UnityEngine.UI", "Unity.InputSystem"], "overrideReferences": true, "precompiledReferences": ["Newtonsoft.Json.dll"], "autoReferenced": true }

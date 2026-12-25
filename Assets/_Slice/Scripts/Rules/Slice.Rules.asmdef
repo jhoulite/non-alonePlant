@@ -1,0 +1,1 @@
+{ "name": "Slice.Rules", "rootNamespace": "Slice", "references": ["Slice.Core"], "noEngineReferences": true, "autoReferenced": true }

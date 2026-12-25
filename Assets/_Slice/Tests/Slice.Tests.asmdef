@@ -1,0 +1,1 @@
+{ "name": "Slice.Tests", "rootNamespace": "Slice", "references": ["Slice.Core", "Slice.Rules", "Slice.Show", "Slice.Game", "UnityEngine.TestRunner", "UnityEditor.TestRunner"], "includePlatforms": ["Editor"], "overrideReferences": true, "precompiledReferences": ["nunit.framework.dll", "Newtonsoft.Json.dll"], "autoReferenced": false, "defineConstraints": ["UNITY_INCLUDE_TESTS"] }

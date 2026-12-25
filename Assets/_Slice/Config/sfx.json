@@ -1,0 +1,284 @@
+{
+  "clips": [
+    {
+      "clip": "wind_loop",
+      "volume": 0.55,
+      "loop": true,
+      "seconds": 40.0,
+      "beat": "全程",
+      "note": "火圈外的風，走近火時變小"
+    },
+    {
+      "clip": "footstep_01",
+      "volume": 0.65,
+      "loop": false,
+      "seconds": 0.24,
+      "beat": "1、6",
+      "note": "踩在土上，隨機挑"
+    },
+    {
+      "clip": "footstep_02",
+      "volume": 0.65,
+      "loop": false,
+      "seconds": 0.24,
+      "beat": "1、6",
+      "note": "踩在土上，隨機挑"
+    },
+    {
+      "clip": "footstep_03",
+      "volume": 0.65,
+      "loop": false,
+      "seconds": 0.24,
+      "beat": "1、6",
+      "note": "踩在土上，隨機挑"
+    },
+    {
+      "clip": "footstep_04",
+      "volume": 0.65,
+      "loop": false,
+      "seconds": 0.24,
+      "beat": "1、6",
+      "note": "踩在土上，隨機挑"
+    },
+    {
+      "clip": "footstep_05",
+      "volume": 0.65,
+      "loop": false,
+      "seconds": 0.24,
+      "beat": "1、6",
+      "note": "踩在土上，隨機挑"
+    },
+    {
+      "clip": "footstep_06",
+      "volume": 0.65,
+      "loop": false,
+      "seconds": 0.24,
+      "beat": "1、6",
+      "note": "踩在土上，隨機挑"
+    },
+    {
+      "clip": "sit_down",
+      "volume": 0.75,
+      "loop": false,
+      "seconds": 0.6,
+      "beat": "1",
+      "note": "坐下，布料加一聲悶響"
+    },
+    {
+      "clip": "pot_place",
+      "volume": 0.6,
+      "loop": false,
+      "seconds": 0.5,
+      "beat": "3",
+      "note": "放下小鍋"
+    },
+    {
+      "clip": "item_push",
+      "volume": 0.55,
+      "loop": false,
+      "seconds": 0.55,
+      "beat": "3、4",
+      "note": "推食材、遞碗"
+    },
+    {
+      "clip": "chili_on",
+      "volume": 0.5,
+      "loop": false,
+      "seconds": 0.32,
+      "beat": "3",
+      "note": "問號變辣椒，兩聲木質輕響往上"
+    },
+    {
+      "clip": "pot_tap_stranger_01",
+      "volume": 0.65,
+      "loop": false,
+      "seconds": 0.22,
+      "beat": "4",
+      "note": "陌生人敲鍋，較低"
+    },
+    {
+      "clip": "pot_tap_player_01",
+      "volume": 0.65,
+      "loop": false,
+      "seconds": 0.22,
+      "beat": "4",
+      "note": "玩家敲鍋，較高"
+    },
+    {
+      "clip": "pot_tap_stranger_02",
+      "volume": 0.65,
+      "loop": false,
+      "seconds": 0.22,
+      "beat": "4",
+      "note": "陌生人敲鍋，較低"
+    },
+    {
+      "clip": "pot_tap_player_02",
+      "volume": 0.65,
+      "loop": false,
+      "seconds": 0.22,
+      "beat": "4",
+      "note": "玩家敲鍋，較高"
+    },
+    {
+      "clip": "pot_tap_stranger_03",
+      "volume": 0.65,
+      "loop": false,
+      "seconds": 0.22,
+      "beat": "4",
+      "note": "陌生人敲鍋，較低"
+    },
+    {
+      "clip": "pot_tap_player_03",
+      "volume": 0.65,
+      "loop": false,
+      "seconds": 0.22,
+      "beat": "4",
+      "note": "玩家敲鍋，較高"
+    },
+    {
+      "clip": "pot_tap_off",
+      "volume": 0.55,
+      "loop": false,
+      "seconds": 0.25,
+      "beat": "4",
+      "note": "沒合拍的悶咚，不是失敗音"
+    },
+    {
+      "clip": "pot_bubble_loop",
+      "volume": 0.4,
+      "loop": true,
+      "seconds": 10.0,
+      "beat": "4",
+      "note": "小滾，煮的時候一直有"
+    },
+    {
+      "clip": "pot_bubble_match",
+      "volume": 0.5,
+      "loop": false,
+      "seconds": 0.7,
+      "beat": "4",
+      "note": "合拍時多冒一串泡"
+    },
+    {
+      "clip": "serve_bowl",
+      "volume": 0.55,
+      "loop": false,
+      "seconds": 0.9,
+      "beat": "4",
+      "note": "盛一份、碗放下"
+    },
+    {
+      "clip": "card_touch_01",
+      "volume": 0.5,
+      "loop": false,
+      "seconds": 0.12,
+      "beat": "5",
+      "note": "手指碰到牌"
+    },
+    {
+      "clip": "card_pull_01",
+      "volume": 0.5,
+      "loop": false,
+      "seconds": 0.26,
+      "beat": "5",
+      "note": "抽走"
+    },
+    {
+      "clip": "card_tuck_01",
+      "volume": 0.55,
+      "loop": false,
+      "seconds": 0.22,
+      "beat": "5",
+      "note": "沒成對，收進手牌；抽到鬼也是這個"
+    },
+    {
+      "clip": "card_touch_02",
+      "volume": 0.5,
+      "loop": false,
+      "seconds": 0.12,
+      "beat": "5",
+      "note": "手指碰到牌"
+    },
+    {
+      "clip": "card_pull_02",
+      "volume": 0.5,
+      "loop": false,
+      "seconds": 0.26,
+      "beat": "5",
+      "note": "抽走"
+    },
+    {
+      "clip": "card_tuck_02",
+      "volume": 0.55,
+      "loop": false,
+      "seconds": 0.22,
+      "beat": "5",
+      "note": "沒成對，收進手牌；抽到鬼也是這個"
+    },
+    {
+      "clip": "card_touch_03",
+      "volume": 0.5,
+      "loop": false,
+      "seconds": 0.12,
+      "beat": "5",
+      "note": "手指碰到牌"
+    },
+    {
+      "clip": "card_pull_03",
+      "volume": 0.5,
+      "loop": false,
+      "seconds": 0.26,
+      "beat": "5",
+      "note": "抽走"
+    },
+    {
+      "clip": "card_tuck_03",
+      "volume": 0.55,
+      "loop": false,
+      "seconds": 0.22,
+      "beat": "5",
+      "note": "沒成對，收進手牌；抽到鬼也是這個"
+    },
+    {
+      "clip": "card_pair",
+      "volume": 0.55,
+      "loop": false,
+      "seconds": 0.5,
+      "beat": "5",
+      "note": "湊成對，輕快"
+    },
+    {
+      "clip": "card_flip",
+      "volume": 0.6,
+      "loop": false,
+      "seconds": 0.4,
+      "beat": "5",
+      "note": "最後翻牌"
+    },
+    {
+      "clip": "card_gather",
+      "volume": 0.5,
+      "loop": false,
+      "seconds": 1.4,
+      "beat": "5",
+      "note": "一起收牌"
+    },
+    {
+      "clip": "keepsake_down",
+      "volume": 0.5,
+      "loop": false,
+      "seconds": 0.35,
+      "beat": "6",
+      "note": "放下小東西"
+    },
+    {
+      "clip": "ui_tap",
+      "volume": 0.55,
+      "loop": false,
+      "seconds": 0.09,
+      "beat": "介面",
+      "note": "只在送出時響"
+    }
+  ]
+}

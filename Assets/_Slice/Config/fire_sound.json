@@ -1,0 +1,27 @@
+{
+  "firePower": {
+    "base": 1.0,
+    "breathDb": 1.5,
+    "breathPeriodSeconds": [3, 20],
+    "log": { "startDelay": 0.35, "gain": 0.38, "rise": 0.35, "decay": 6.5 },
+    "min": 0.8,
+    "max": 1.6
+  },
+  "fireGroupVolume": 0.55,
+  "bed": { "clip": "fire_bed_loop", "volume": 1.0 },
+  "crackle": {
+    "startsPerSecond": 2.0,
+    "chainProbability": 0.55,
+    "chainGapMinSeconds": 0.006,
+    "chainGapMeanExtraSeconds": 0.045,
+    "popProbability": 0.22,
+    "volumeScale": 1.172,
+    "sizeBase": 0.07,
+    "paretoAlpha": 1.5,
+    "popSizeMultiplier": 1.5,
+    "smallClips": 12,
+    "popClips": 4,
+    "afterLog": [ { "gain": 5.0, "decay": 0.7 }, { "gain": 1.1, "decay": 5.0 } ]
+  },
+  "log": { "clips": 3, "volume": 0.597 }
+}
