@@ -8,19 +8,87 @@
   "buttons": {
     "diameterSameBothAspects": true,
     "hitPaddingH": 1,
-    "margin": { "all_16x9_H": 5, "topBottom_19_5x9_H": 5, "leftRight_19_5x9_W": 5, "note_19_5x9": "左右改用 W 以避開瀏海" },
-    "items": {
-      "leave":    { "diameterH": 8,  "center_16x9": [5.1, 9],   "center_19_5x9": [6.9, 9],  "icon": "站起來的人（勿用叉號或門）" },
-      "settings": { "diameterH": 8,  "center_16x9": [94.9, 9],  "center_19_5x9": [93.1, 9], "icon": "三條滑桿" },
-      "gesture":  { "diameterH": 12, "center_16x9": [6.2, 89],  "center_19_5x9": [7.8, 89], "icon": "張開的手" },
-      "main":     { "diameterH": 14, "center_16x9": [93.2, 88], "center_19_5x9": [91.8, 88], "icon": "當下要做的事；無事可做時隱藏" }
+    "margin": {
+      "all_16x9_H": 5,
+      "topBottom_19_5x9_H": 5,
+      "leftRight_19_5x9_W": 5,
+      "note_19_5x9": "左右改用 W 以避開瀏海"
     },
-    "wheel": { "draw": false, "note": "先收著、這張不用畫", "diameterH": 45, "center_16x9": [15.5, 72.5], "center_19_5x9": [15.4, 72.5] }
+    "items": {
+      "leave": {
+        "diameterH": 8,
+        "center_16x9": [
+          5.1,
+          9
+        ],
+        "center_19_5x9": [
+          6.9,
+          9
+        ],
+        "icon": "站起來的人（勿用叉號或門）"
+      },
+      "settings": {
+        "diameterH": 8,
+        "center_16x9": [
+          94.9,
+          9
+        ],
+        "center_19_5x9": [
+          93.1,
+          9
+        ],
+        "icon": "三條滑桿"
+      },
+      "gesture": {
+        "diameterH": 12,
+        "center_16x9": [
+          6.2,
+          89
+        ],
+        "center_19_5x9": [
+          7.8,
+          89
+        ],
+        "icon": "張開的手"
+      },
+      "main": {
+        "diameterH": 14,
+        "center_16x9": [
+          93.2,
+          88
+        ],
+        "center_19_5x9": [
+          91.8,
+          88
+        ],
+        "icon": "當下要做的事；無事可做時隱藏"
+      }
+    },
+    "wheel": {
+      "draw": false,
+      "note": "先收著、這張不用畫",
+      "diameterH": 45,
+      "center_16x9": [
+        15.5,
+        72.5
+      ],
+      "center_19_5x9": [
+        15.4,
+        72.5
+      ]
+    }
   },
   "playerHand": {
     "horizontalCenter": true,
-    "card": { "heightH": 22, "widthH": 14.7, "ratio": "3:2" },
-    "restEdges": { "topH": 75, "bottomH": 97 },
+    "card": {
+      "heightH": 22,
+      "widthH": 14.7,
+      "ratio": "3:2"
+    },
+    "restEdges": {
+      "topH": 75,
+      "bottomH": 97
+    },
     "onTurnShiftUpH": 3,
     "revealWidthH": 10,
     "overlap": "右邊的牌壓在左邊上面",
@@ -31,37 +99,66 @@
       "sevenTotalWidthH": 74.7,
       "eightTotalWidthH": 84.7,
       "eightStillClearOfButtons": true,
-      "span_7_16x9_W": [29, 71],
-      "span_7_19_5x9_W": [32.8, 67.2]
+      "span_7_16x9_W": [
+        29,
+        71
+      ],
+      "span_7_19_5x9_W": [
+        32.8,
+        67.2
+      ]
     },
-    "fan": { "perCardDeg": 1.5, "outerDropMaxH": 1, "fewerThan7": "間距不變，整排往中間收" },
-    "faceIcon": { "cornerSizeH": 7, "cornerMarginH": 1.2, "approxPx_at720p": 50, "centerIconH": 10 }
+    "fan": {
+      "perCardDeg": 1.5,
+      "outerDropMaxH": 1,
+      "fewerThan7": "間距不變，整排往中間收"
+    },
+    "faceIcon": {
+      "cornerSizeH": 7,
+      "cornerMarginH": 1.2,
+      "approxPx_at720p": 50,
+      "centerIconH": 10,
+      "centerIconCenterFromTopH": 14.2,
+      "centerIconNote": "放正中央（11H）會和左上角 7H 圖案重疊，灰盒先下移到 14.2H，待 UIUX 決定"
+    }
   },
   "safeArea": {
     "mustNotBeCovered": {
-      "horizontalW": [12, 88],
-      "verticalH": [14, 70],
+      "horizontalW": [
+        12,
+        88
+      ],
+      "verticalH": [
+        14,
+        70
+      ],
       "contents": "陌生人與爺爺的臉、鍋、牌堆、陌生人的手牌",
       "playerStandin": "身體可被自己的手牌擋住，頭不可被擋"
     },
-    "opponentHand": { "clickableOnPlayerTurn": true, "minRevealWidthH": 5, "screenshot": "直接擺成展開、放 8 張，測最擠的情況" }
+    "opponentHand": {
+      "clickableOnPlayerTurn": true,
+      "minRevealWidthH": 5,
+      "screenshot": "直接擺成展開、放 8 張，測最擠的情況"
+    }
   },
-  "camera": { "rule": "兩種比例用同一鏡頭角度；放不下只調座位與推近距離，不改角度；仍放不下→停下回報" },
+  "camera": {
+    "rule": "兩種比例用同一鏡頭角度；放不下只調座位與推近距離，不改角度；仍放不下→停下回報"
+  },
   "cardFaces": {
     "bg": "#F2EBDD",
     "ink": "#1E1B1A",
     "style": "全部實心剪影，每個最多兩處留白",
     "back": "10 張牌背完全相同",
     "faces": {
-      "1_tomato":   "正圓，頂上短短的星形蒂",
-      "2_chili":    "斜放的細長彎鉤，一端尖",
-      "3_pot":      "寬扁梯形，兩側小耳朵",
+      "1_tomato": "正圓，頂上短短的星形蒂",
+      "2_chili": "斜放的細長彎鉤，一端尖",
+      "3_pot": "寬扁梯形，兩側小耳朵",
       "4_firewood": "兩根粗木交叉成 X，端面留白圈",
-      "5_spoon":    "直立，橢圓頭加細長柄",
-      "6_fish":     "橫放，梭形加三角尾，一個白點眼睛",
+      "5_spoon": "直立，橢圓頭加細長柄",
+      "6_fish": "橫放，梭形加三角尾，一個白點眼睛",
       "7_mushroom": "半圓傘加短柄，傘上不要斑點",
-      "8_tent":     "等腰三角形，中間一道開口留白",
-      "9_blanket":  "正方形，兩道斜的白條，下緣短流蘇"
+      "8_tent": "等腰三角形，中間一道開口留白",
+      "9_blanket": "正方形，兩道斜的白條，下緣短流蘇"
     },
     "joker": "黑白反過來：黑底、米白圖案；一縷熄火後的煙，下粗上細、彎一次、中間有一個空洞；沒有臉/眼/嘴/手，不寫字",
     "forbidden": "不用撲克花色、數字、表情符號；對手只畫牌背；花樣不放進場景物件（免得露出鬼在哪）"
@@ -69,12 +166,148 @@
   "screenshots": {
     "outDir": "_交件/截圖",
     "sets": [
-      { "aspect": "16:9",   "resolutions": ["1920x1080", "1280x720"] },
-      { "aspect": "19.5:9", "resolutions": ["2340x1080"] }
+      {
+        "aspect": "16:9",
+        "resolutions": [
+          "1920x1080",
+          "1280x720"
+        ]
+      },
+      {
+        "aspect": "19.5:9",
+        "resolutions": [
+          "2340x1080"
+        ]
+      }
     ],
-    "variantsEach": ["正常", "灰階"],
+    "variantsEach": [
+      "正常",
+      "灰階"
+    ],
     "playerHandShot": "玩家手牌 7 張，鬼放中間，番茄與毯子放兩端",
     "extraShot": "10 種牌面排成一列（另出一張）",
     "note": "此集合涵蓋並超出會議室原本交代的兩張（16:9 與 19.5:9 正常）；為 UIUX 把關加出 1280×720、灰階、十張排列"
+  },
+  "scene": {
+    "note": "公尺；+Z 往畫面深處。鏡頭角度沿用作者看過的營火測試（2026-12-22：Blender 機位 1.2,-9,6.2，62mm），推近只改 frameHeightM",
+    "camera": {
+      "elevationDeg": 31,
+      "azimuthDeg": 7.6,
+      "verticalFovDeg": 18.6,
+      "frameHeightM": 3.2,
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "seats": {
+      "player": {
+        "pos": [
+          0.3,
+          0,
+          -2.14
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ]
+      },
+      "stranger": {
+        "pos": [
+          -1.5,
+          0,
+          0.25
+        ],
+        "lookAt": [
+          0.1,
+          0,
+          -0.55
+        ]
+      },
+      "grandpa": {
+        "pos": [
+          1.5,
+          0,
+          0.25
+        ],
+        "lookAt": [
+          -0.1,
+          0,
+          -0.55
+        ]
+      }
+    },
+    "campfire": [
+      0,
+      0,
+      0
+    ],
+    "pot": [
+      0.55,
+      0,
+      0.95
+    ],
+    "pile": [
+      0.62,
+      0,
+      -0.85
+    ],
+    "strangerFan": {
+      "count": 8,
+      "exposeH": 5.2,
+      "cardWidthH": 7.3,
+      "cardHeightH": 10.95,
+      "perCardDeg": 1.5,
+      "forward": 0.0,
+      "up": 0.35,
+      "towardCameraM": 1.6,
+      "screenOffsetH": [
+        2.0,
+        15.5
+      ]
+    },
+    "grandpaFan": {
+      "count": 6,
+      "exposeH": 1.4,
+      "cardWidthH": 4.0,
+      "cardHeightH": 6.0,
+      "perCardDeg": 5,
+      "forward": 0.6,
+      "up": 0.3,
+      "towardCameraM": 0.5,
+      "screenOffsetH": [
+        0,
+        2.0
+      ]
+    },
+    "light": {
+      "note": "夜晚段；顏色照作者認可的線性值，強度用眼睛對、未定稿",
+      "fire": {
+        "heightM": 0.95,
+        "intensity": 1.5,
+        "range": 9,
+        "colorLinear": [
+          1,
+          0.44,
+          0.14
+        ]
+      },
+      "moon": {
+        "intensity": 0.16,
+        "elevationDeg": 45,
+        "colorLinear": [
+          0.4,
+          0.5,
+          1.0
+        ]
+      },
+      "ambientLinear": [
+        0.055,
+        0.075,
+        0.17
+      ]
+    }
   }
 }

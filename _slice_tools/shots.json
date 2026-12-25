@@ -1,0 +1,9 @@
+{ "outDir": "_交件/截圖",
+  "shots": [
+    { "name": "牌桌_1920x1080", "kind": "table", "w": 1920, "h": 1080, "playerTurn": true, "gray": true,
+      "hand": ["1_tomato", "2_chili", "3_pot", "joker", "6_fish", "7_mushroom", "9_blanket"] },
+    { "name": "牌桌_2340x1080", "kind": "table", "w": 2340, "h": 1080, "playerTurn": true, "gray": true,
+      "hand": ["1_tomato", "2_chili", "3_pot", "joker", "6_fish", "7_mushroom", "9_blanket"] },
+    { "name": "牌桌_1280x720", "kind": "table", "w": 1280, "h": 720, "playerTurn": true, "gray": true,
+      "hand": ["1_tomato", "2_chili", "3_pot", "joker", "6_fish", "7_mushroom", "9_blanket"] },
+    { "name": "牌面總覽_1920x1080", "kind": "faces", "w": 1920, "h": 1080, "gray": false } ] }
