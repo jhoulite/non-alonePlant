@@ -26,9 +26,11 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _CharDim: 1
     - _Emission: 1.5
     - _HandY: -0.2
     - _OutlineWidth: 2.5
+    - _SelfLit: 0
     - _StepSoftness: 0.35
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}

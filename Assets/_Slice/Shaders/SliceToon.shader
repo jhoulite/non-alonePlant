@@ -9,6 +9,8 @@ Shader "Slice/Toon"
         _StepSoftness ("Toon step softness", Range(0.02, 1)) = 0.35
         _OutlineWidth ("Outline width (px at 1080p)", Float) = 2.5
         _OutlineColor ("Outline color", Color) = (0.05,0.045,0.06,1)
+        _CharDim ("Night dimming of sky light (characters only)", Range(0, 1)) = 0
+        _SelfLit ("Self lit", Range(0, 1)) = 0
         _HandY ("Hand starts below (object Y)", Float) = -0.2
     }
     SubShader
@@ -24,7 +26,10 @@ Shader "Slice/Toon"
             float _StepSoftness;
             float _OutlineWidth;
             float _HandY;
+            float _CharDim;
+            float _SelfLit;
         CBUFFER_END
+        float _SliceCharDim;      // 全場共用：入夜後，角色身上的環境光和月光變暗多少（火光不變）
         ENDHLSL
 
         Pass
@@ -69,6 +74,8 @@ Shader "Slice/Toon"
                 Light mainLight = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 half3 light = SampleSH(n) + mainLight.color * (Toon(dot(n, mainLight.direction)) * mainLight.shadowAttenuation);
 
+                light *= 1 - _SliceCharDim * _CharDim;
+
                 InputData inputData = (InputData)0;
                 inputData.positionWS = i.positionWS;
                 inputData.normalWS = n;
@@ -88,7 +95,7 @@ Shader "Slice/Toon"
                 LIGHT_LOOP_END
                 #endif
 
-                return half4(lerp(albedo * light, albedo * _Emission, i.color.a), 1);
+                return half4(lerp(albedo * light, albedo * _Emission, max(i.color.a, _SelfLit)), 1);
             }
             ENDHLSL
         }

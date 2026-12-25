@@ -279,7 +279,7 @@
       "fire": {
         "heightM": 0.95,
         "intensity": 1.5,
-        "range": 9,
+        "range": 5,
         "colorLinear": [
           1,
           0.44,
@@ -293,13 +293,15 @@
           0.4,
           0.5,
           1.0
-        ]
+        ],
+        "azimuthDeg": 35
       },
       "ambientLinear": [
         0.055,
         0.075,
         0.17
-      ]
+      ],
+      "characterSky": 0.45
     },
     "pileYawDeg": 20,
     "fans": {

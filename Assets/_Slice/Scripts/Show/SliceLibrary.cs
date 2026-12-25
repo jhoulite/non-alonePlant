@@ -8,7 +8,7 @@ namespace Slice
     public sealed class SliceLibrary : ScriptableObject
     {
         public GameObject[] models; public Texture2D[] textures; public AudioClip[] clips; public Material[] materials;
-        public TextAsset balance, layout, flow, fire, sfx;
+        public TextAsset balance, layout, flow, fire, sfx; public UnityEngine.Rendering.VolumeProfile post;
 
         static T Find<T>(T[] all, string name) where T : Object { var x = all.FirstOrDefault(a => a != null && a.name == name); if (x == null) Debug.LogError("missing asset: " + name); return x; }
         public GameObject Model(string n) => Find(models, n);

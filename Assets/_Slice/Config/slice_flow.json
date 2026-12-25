@@ -148,6 +148,11 @@
         0,
         6.0
       ]
+    ],
+    "logsAside": [
+      -0.62,
+      0.045,
+      1.2
     ]
   },
   "walkSpeed": 1.15,
@@ -232,35 +237,79 @@
       0.12,
       0.3,
       0.55,
-      0.85,
+      0.95,
       1.0
     ],
     "easeSec": 12,
     "dusk": {
       "ambientLinear": [
-        0.3949,
-        0.2544,
-        0.1773
+        0.3,
+        0.25,
+        0.5
       ],
       "sunLinear": [
         1.0,
-        0.896,
-        0.738
+        0.5,
+        0.36
       ],
-      "sunIntensity": 0.55,
-      "elevationDeg": 36,
+      "sunIntensity": 0.83,
+      "elevationDeg": 16,
       "skyLinear": [
         0.3,
         0.17,
         0.12
       ],
-      "exposure": 0.72,
-      "fireIntensity": 1.1
-    }
+      "exposure": 1.0,
+      "fireIntensity": 1.1,
+      "azimuthDeg": 75,
+      "fireRange": 9
+    },
+    "farewellBoost": 1.25
   },
   "shadow": {
-    "dusk": 0.35,
-    "night": 0.28,
-    "sizeM": 1.05
+    "note": "美術 2026-12-25：坐姿 1.7 m、往背火側偏；黃昏順夕陽拉長、冷紫色",
+    "dusk": 0.75,
+    "night": 0.5,
+    "sitM": 1.7,
+    "standM": 1.05,
+    "awayFromFireM": 0.17,
+    "duskStretch": 1.6,
+    "duskColor": [
+      0.1878,
+      0.1413,
+      0.2462
+    ],
+    "nightColor": [
+      0.018,
+      0.018,
+      0.045
+    ],
+    "props": {
+      "pot": 0.85,
+      "tomato": 0.34,
+      "chili": 0.42,
+      "bowl": 0.36,
+      "keepsake": 0.44,
+      "log": 0.62
+    }
+  },
+  "keepsakeScale": 2.2,
+  "keepsakeEdgeScale": [
+    1,
+    1.6,
+    1
+  ],
+  "foreground": {
+    "note": "前景草和枯枝，掛在鏡頭上；座標是 1920×1080 的像素。遠鏡頭、近鏡頭各一組",
+    "duskLinear": [
+      0.062,
+      0.047,
+      0.042
+    ],
+    "nightLinear": [
+      0.02,
+      0.015,
+      0.014
+    ]
   }
 }

@@ -95,7 +95,7 @@ namespace Slice
             AddSpot("bowl", his, 8, 0.05f); yield return WaitPlayer(() => Clicked("bowl") || gesture == "give", new Hint { Bobs = new[] { his }, PointAt = () => his.position, Icon = "g_give" }, B("strangerServesHimselfSec")); DropSpots(); ui.Show("skip", false);
             if (!gaveUp) { Me.Play(Move.Give); Me.Look = Stranger.HeadAt; yield return Wait(0.35f); } sound.Play("item_push"); yield return Slide(his, stage.Place("bowlStranger"), 0.8f); Stranger.Look = Me.HeadAt; Stranger.Play(Move.Bow); yield return Wait(1.7f);
             float eat = B("eatSec"); Me.Play(Move.Eat); Stranger.Play(Move.Eat); yield return Wait(0.5f); bool shot = false; double end = SliceClock.Now + eat - 1.4f;
-            while (SliceClock.Now < end) { foreach (var x in new[] { (Me, mine), (Stranger, his) }) { var c = (x.Item1.HandWorld(0) + x.Item1.HandWorld(1)) / 2 - Vector3.up * 0.03f; x.Item2.position = Vector3.Lerp(x.Item2.position, c, Ease.Follow(9, dt)); } if (!shot && end - SliceClock.Now < eat * 0.5f) { shot = true; Moment("拍4_一起吃"); } yield return null; }
+            while (SliceClock.Now < end) { foreach (var x in new[] { (Me, mine), (Stranger, his) }) { var c = x.Item1 == Me ? Me.HandWorld(0) + Vector3.up * 0.02f : (x.Item1.HandWorld(0) + x.Item1.HandWorld(1)) / 2 - Vector3.up * 0.03f; x.Item2.position = Vector3.Lerp(x.Item2.position, c, Ease.Follow(9, dt)); } if (!shot && end - SliceClock.Now < eat * 0.5f) { shot = true; Moment("拍4_一起吃"); } yield return null; }
             Side(Slide(mine, stage.Place("bowlPlayer"), 0.5f)); yield return Slide(his, stage.Place("bowlStranger"), 0.5f); Me.Play(Move.Smile); Stranger.Look = Me.HeadAt; Stranger.Play(Move.Smile); yield return Wait(1.8f); Idle(Stranger); Idle(Me);
         }
 
@@ -122,10 +122,13 @@ namespace Slice
             stage.Rig.Go("sit"); sound.Near = 1; Me.Play(Move.Nod); yield return Wait(0.6f); yield return StandUp(Me); yield return Walk(Me, new Vector3(-0.6f, 0, -2.7f), stage.Seat(Actor.Player)); yield return SitDown(Me, stage.Seat(Actor.Player), stage.SeatLook(Actor.Player)); Stranger.Look = Me.HeadAt; Stranger.Play(Move.Smile); yield return Wait(1.5f); CloseBeat(false); yield return Play();
         }
 
+        // 沒燒完的柴挪到火堆後面，把中間空出來（打牌和留小東西用）
+        void TidyLogs() { var to = stage.Place("logsAside"); int k = 0; foreach (var l in stage.Logs) if (l.gameObject.activeSelf) { var at = to + new Vector3((k++ - 0.5f) * 0.14f, 0, 0); if ((l.position - at).magnitude > 0.1f) Side(Slide(l, at, 0.9f, 0.1f)); } }
+
         // 拍 6：離別。鞠躬、留下小東西，或直接走；不出文字
         IEnumerator Farewell()
         {
-            hand.Visible = false; ui.Show("skip", false); bool chosen = false, left = false; stage.Keepsake.position = flow.Far ? Me.Root.TransformPoint(new Vector3(0.45f, 0, 0.2f)) : stage.Place("keepsakeStart"); var place = stage.Place("keepsakePlace"); stage.Steam.Rate = Mathf.Min(stage.Steam.Rate, 2);
+            stage.Light.SetBoost(F["light"].F("farewellBoost"), 3); TidyLogs(); hand.Visible = false; ui.Show("skip", false); bool chosen = false, left = false; stage.Keepsake.position = flow.Far ? Me.Root.TransformPoint(new Vector3(0.45f, 0, 0.2f)) : stage.Place("keepsakeStart"); var place = stage.Place("keepsakePlace"); stage.Steam.Rate = Mathf.Min(stage.Steam.Rate, 2);
             IEnumerator Choose(float window)      // 不選也沒關係，時間到就繼續
             {
                 stage.Keepsake.gameObject.SetActive(true); AddSpot("keepsake", stage.Keepsake, 7, 0.03f); Side(RiseOnce(stage.Keepsake, () => left)); ui.Show("main", true, "g_bow"); double end = SliceClock.Now + window;
@@ -149,7 +152,7 @@ namespace Slice
                 yield return Wait(0.8f); yield return StandUp(Stranger); Stranger.Look = Me.HeadAt; var r0 = Stranger.Root.rotation; var to = Me.Root.position - Stranger.Root.position; to.y = 0; yield return Tween(0.6f, k => Stranger.Root.rotation = Quaternion.Slerp(r0, Quaternion.LookRotation(to), k)); Me.Look = Stranger.HeadAt; Stranger.Play(Move.Bow); yield return Wait(1.0f); Moment("拍6_陌生人道別"); yield return Wait(1.2f);
                 yield return Choose(B("farewellWaitSec")); yield return HisKeepsake(); yield return Wait(0.8f); Stranger.Look = null; var walk = new Routine(Walk(Stranger, F["places"]["strangerExit"].Select(p => p.V3()).ToArray())); side.Add(walk); Side(WatchGo()); yield return Wait(2.6f); Moment("拍6_背影走遠"); while (!walk.Done) yield return null; Gone(Stranger); Me.Look = stage.Keepsake.position;
             }
-            Grandpa.Look = new Vector3(0, 0.2f, 0); Grandpa.EyesClosed = true; float linger = B("lingerSec"); yield return Wait(linger * 0.6f); Moment("拍6_餘溫"); yield return Wait(linger * 0.4f); ui.Show("leave", false); ui.Show("settings", false); ui.Show("gesture", false); ui.Fade(1, B("fadeSec")); yield return Wait(B("fadeSec") + 0.4f); flow.Complete();
+            Grandpa.Look = new Vector3(0, 0.2f, 0); Grandpa.EyesClosed = true; float linger = B("lingerSec"); stage.Light.SetBoost(1, linger + B("fadeSec")); yield return Wait(linger * 0.6f); Moment("拍6_餘溫"); yield return Wait(linger * 0.4f); ui.Show("leave", false); ui.Show("settings", false); ui.Show("gesture", false); ui.Fade(1, B("fadeSec")); yield return Wait(B("fadeSec") + 0.4f); flow.Complete();
         }
         IEnumerator WatchGo() { while (Stranger.Root.gameObject.activeSelf) { Me.Look = Stranger.HeadAt; yield return null; } }
         IEnumerator Follow(Puppet p) { while (p.Root.gameObject.activeSelf) { foreach (var o in stage.Cast.Values) if (o != p && o.WalkSpeed <= 0) o.Look = p.HeadAt; yield return null; } }

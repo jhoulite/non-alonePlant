@@ -69,8 +69,9 @@ namespace Slice
                     case Move.Bow: addLean = 50 * e; headPitch = 14 * e; break;
                     case Move.Smile: squint = 0.65f * e; headRoll = 6 * Mathf.Sin(t * 9) * e; break;
                     case Move.Laugh: squint = 0.75f * e; addLean = (5 + 3.2f * Mathf.Sin(t * 46)) * e; headPitch = -8 * e; break;
-                    case Move.Wry: squint = 0.35f * e; headPitch = 15 * e; headRoll = 9 * e; headYaw = 9 * Mathf.Sin(t * 13) * e; addLean = 9 * e; break;
-                    case Move.Eat: { float bite = Mathf.Abs(Mathf.Sin(t * 14)); hl = S(-0.09f, 0.47f + 0.07f * bite, 0.36f); hr = S(0.09f, 0.47f + 0.07f * bite, 0.36f); headPitch = 9 * bite * e; squint = 0.55f * e; break; }
+                    case Move.Wry: squint = 0.5f * e; headPitch = 16 * e; headRoll = 11 * e; headYaw = 10 * Mathf.Sin(t * 13) * e; addLean = (13 + 2.6f * Mathf.Sin(t * 40)) * e; addYaw = 5 * Mathf.Sin(t * 13) * e; hl = S(-0.2f, 0.12f, 0.3f); hr = S(0.2f, 0.12f, 0.3f); break;      // 肩膀垂下、輕輕抖著笑
+                    case Move.Eat: { float bite = Mathf.Abs(Mathf.Sin(t * 14)); if (Actor == Actor.Player) { hl = S(-0.44f, 0.5f + 0.09f * bite, 0.24f); headYaw = -14 * e; headPitch = 7 * bite * e; break; }      // 玩家背對鏡頭，碗端在左邊才看得到
+                        hl = S(-0.09f, 0.47f + 0.07f * bite, 0.36f); hr = S(0.09f, 0.47f + 0.07f * bite, 0.36f); headPitch = 9 * bite * e; squint = 0.55f * e; break; }
                     case Move.Tap: hr = S(0.16f, 0.34f - 0.14f * Mathf.Sin(t * Mathf.PI), 0.56f); addLean = 5 * e; force = 1; break;
                     case Move.Toss: hr = Vector3.Lerp(S(0.24f, 0.3f, 0.1f), S(0.1f, 0.62f, 0.62f), Ease.Smooth(t * 1.6f)); addLean = 10 * e; break;
                 }
@@ -89,7 +90,6 @@ namespace Slice
             if (SliceClock.Now > nextBlink) { blinkUntil = SliceClock.Now + 0.13; nextBlink = SliceClock.Now + 2.5 + blink.NextDouble() * 4; }
             float open = EyesClosed ? 0.12f : SliceClock.Now < blinkUntil ? 0.12f : 1 - squint; var s = rig.eyes.localScale; s.y = Mathf.Lerp(s.y, open, Ease.Follow(24, dt)); rig.eyes.localScale = s;
             for (int i = 0; i < 2; i++) { var r = rig.low[i].GetComponent<Renderer>(); var m = i == CardHand ? hand : body; if (r.sharedMaterial != m) r.sharedMaterial = m; }
-            if (Shadow != null) Shadow.position = new Vector3(Root.position.x, 0.006f, Root.position.z);
         }
 
         // 兩段手臂：給手的位置（座位座標），算上臂與前臂角度；權重 0 就是模型原本的姿勢

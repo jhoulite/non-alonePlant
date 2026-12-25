@@ -147,6 +147,7 @@ MonoBehaviour:
   - {fileID: 2100000, guid: dfc5fbc441adc4b5c8b0b6b5f6c66846, type: 2}
   - {fileID: 2100000, guid: 9ef8f4e0fb1a1472188cbf197fde8515, type: 2}
   - {fileID: 2100000, guid: 2e80e5f716a5e46a68ead16b2f4463a4, type: 2}
+  - {fileID: 2100000, guid: fac597a09b31d4b90a37a89bacdd46d6, type: 2}
   - {fileID: 2100000, guid: ec382b8e5e4b64c669cca7216c1b4979, type: 2}
   - {fileID: 2100000, guid: 75b8f7dbd5fe843c0b1178b56fa5123b, type: 2}
   - {fileID: 2100000, guid: 08f585666e86b4b3aaa2f98a6e91209f, type: 2}
@@ -158,3 +159,4 @@ MonoBehaviour:
   flow: {fileID: 4900000, guid: 6b397b7b84eab4fa8be985b9cf763d0a, type: 3}
   fire: {fileID: 4900000, guid: cd3f02febab8240d18decb2e2936a5fb, type: 3}
   sfx: {fileID: 4900000, guid: 9e4e25c59adaa49d488a3370aa6a1dfa, type: 3}
+  post: {fileID: 11400000, guid: bc7c7251ba51a4605866eed1e1712885, type: 2}
