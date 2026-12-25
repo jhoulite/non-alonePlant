@@ -1,0 +1,39 @@
+# Unity 產生物（不進版控）
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/[Uu]ser[Ss]ettings/
+
+# IDE / 產生的方案檔
+.vscode/
+.vs/
+.idea/
+*.csproj
+*.sln
+*.slnx
+*.user
+*.suo
+*.unityproj
+*.booproj
+*.pidb
+*.svd
+
+# 作業系統
+.DS_Store
+*.DS_Store
+
+# 輸出的 player（本機備案建置，不進版控）
+/*.app
+/*.dmg
+/*.zip
+
+# 其他組交件的二進位（模型/聲音），截圖有追蹤
+/_交件/模型/*
+/_交件/聲音/*
+!/_交件/模型/.gitkeep
+!/_交件/聲音/.gitkeep
