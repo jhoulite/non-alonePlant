@@ -188,10 +188,11 @@
     "player": 4
   },
   "ending": {
-    "note": "牌局結尾，作者 2026-12-25 定的動作；秒數和位置是技術估計，總長仍是 slice_balance.json 的 endReactionSec。front＝焦木放在輸的人面前哪裡（座位座標），openL／openR＝攤開空手時手的位置，besidePile＝最後放在成對牌堆旁邊的位移",
+    "note": "牌局結尾，作者 2026-12-25 定的動作；秒數和位置是技術估計，總長仍是 slice_balance.json 的 endReactionSec。front＝焦木放在輸的人面前哪裡（座位座標），open＝攤開空手時兩手的位置（每個人分開，近鏡頭的手抬高才看得到），besidePile＝最後放在成對牌堆旁邊的位移",
     "placeSec": 0.9,
     "staySec": 2.1,
-    "nodAtSec": 0.4,
+    "lookUpAtSec": 0.4,
+    "nodAtSec": 0.8,
     "toCenterSec": 0.8,
     "turnDeg": 8,
     "front": {
@@ -201,14 +202,17 @@
     },
     "frontSize": [0.36, 0.54, 1],
     "pileSize": [0.28, 0.42, 1],
-    "besidePile": [0.34, 0.03, -0.08],
-    "openL": [-0.42, 0.5, 0.42],
-    "openR": [0.42, 0.5, 0.42]
+    "besidePile": [0.38, 0.03, -0.2],
+    "open": {
+      "stranger": { "L": [-0.55, 0.46, 0.3], "R": [0.6, 0.62, 0.2] },
+      "grandpa": { "L": [-0.6, 0.62, 0.2], "R": [0.5, 0.42, 0.34] },
+      "player": { "L": [-0.42, 0.5, 0.42], "R": [0.42, 0.5, 0.42] }
+    }
   },
   "lesson": {
     "note": "牌局教法（提案：介面與操作 §9，作者 2026-12-25「接著做教法」）；秒數照平衡：示範 10 秒內、60 秒自動丟。位置是技術估計，row／deckAside＝相對牌堆中心的位移，back＝手空了往後坐時手撐的位置（座位座標）",
     "pairKind": 0,
-    "row": [[-1.0, 0.03, -0.62], [-0.45, 0.03, -0.62], [0.2, 0.03, -0.62]],
+    "row": [[-1.25, 0.03, -0.62], [-0.72, 0.03, -0.62], [-0.1, 0.03, -0.62]],
     "rowSize": [0.42, 0.63, 1],
     "deckAside": [-0.62, 0, 0.16],
     "layEachSec": 0.4,
@@ -219,7 +223,7 @@
     "shuffleSec": 0.7,
     "autoDiscardSec": 60,
     "openHandsSec": 1.6,
-    "backLean": { "stranger": -13, "grandpa": -9, "player": -9 },
+    "backLean": { "stranger": -13, "grandpa": -15, "player": -9 },
     "backL": [-0.4, 0.06, -0.26],
     "backR": [0.4, 0.06, -0.26]
   },

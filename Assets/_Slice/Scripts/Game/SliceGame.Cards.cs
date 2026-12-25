@@ -140,12 +140,13 @@ namespace Slice
             CardStep = "collect"; PackCards(); foreach (var p in stage.Cast.Values) { p.Look = stage.Pile.position; if (p != Grandpa) p.Play(Move.Give); } yield return Wait(c.endCollectSec); foreach (var p in stage.Cast.Values) Idle(p); CardStep = "";
         }
 
-        // 放下焦木這一套，發牌前的示範和結尾共用
+        void OpenHands(Puppet p) { var o = F["ending"]["open"][Stage.Key(p.Actor)]; p.HandL = o["L"].V3(); p.HandR = o["R"].V3(); }
+        // 放下焦木這一套，發牌前的示範和結尾共用。點頭前先抬頭看人，才不像垮下去
         IEnumerator PutDown(Puppet who, Transform q, float total, string moment)
         {
             var e = F["ending"]; float place = e.F("placeSec"), stay = e.F("staySec"), center = e.F("toCenterSec"); var flat = Quaternion.Euler(90, e.F("turnDeg"), 0); var others = stage.Cast.Values.Where(p => p != who).ToArray(); var front = who.Root.TransformPoint(e["front"][Stage.Key(who.Actor)].V3());
             foreach (var p in stage.Cast.Values) { Idle(p); p.Look = front; } who.Play(Move.Give); yield return Fly(q, () => front, flat, e["frontSize"].V3(), place, 0.1f);
-            foreach (var p in others) { p.HandL = e["openL"].V3(); p.HandR = e["openR"].V3(); p.Look = who.HeadAt; } yield return Wait(e.F("nodAtSec")); who.Play(Move.Nod); yield return Wait(0.5f); Moment(moment); yield return Wait(stay - e.F("nodAtSec") - 0.5f);
+            foreach (var p in others) { OpenHands(p); p.Look = who.HeadAt; } yield return Wait(e.F("lookUpAtSec")); who.Look = (who == Me ? Stranger : Me).HeadAt; yield return Wait(e.F("nodAtSec") - e.F("lookUpAtSec")); who.Play(Move.Nod); yield return Wait(0.5f); Moment(moment); yield return Wait(stay - e.F("nodAtSec") - 0.5f);
             var mid = stage.Pile.position + e["besidePile"].V3(); who.Look = mid; who.Play(Move.Give); yield return Fly(q, () => mid, flat, e["pileSize"].V3(), center, 0.12f); foreach (var p in stage.Cast.Values) p.Look = mid; yield return Wait(total - place - stay - center);
         }
 

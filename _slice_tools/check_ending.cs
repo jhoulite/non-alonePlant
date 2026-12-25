@@ -14,7 +14,7 @@ bool ToEnd(Actor loser)
     Get<PlayerHandView>(g, "hand").Set(game.HandOf(Actor.Player)); foreach (var a in g.Stage.Fans.Keys) g.Stage.Fans[a].SetCount(game.HandOf(a).Count); g.Advance(0.3f); int pick = h[(int)from].IndexOf(2);
     Tap("card:" + pick); g.Advance(0.2f); Tap("btn:main"); return Until(() => g.CardStep == "flip", 20) && g.Cards.Loser == loser;
 }
-bool OpenHands(Puppet p) => Mathf.Min(p.HandWorld(0).y, p.HandWorld(1).y) - p.Root.position.y > 0.36f && (p.HandWorld(0) - p.HandWorld(1)).magnitude > 0.65f;      // 兩手都抬起、分開
+bool OpenHands(Puppet p) => Mathf.Min(p.HandWorld(0).y, p.HandWorld(1).y) - p.Root.position.y > 0.38f && (p.HandWorld(0) - p.HandWorld(1)).magnitude > 0.65f && Mathf.Max(p.Root.InverseTransformPoint(p.HandWorld(0)).z, p.Root.InverseTransformPoint(p.HandWorld(1)).z) < (p.Actor == Actor.Player ? 0.6f : 0.4f);      // 兩手都離開膝蓋、分開，不往前平伸（平伸是「伸手拿牌」）
 // 焦木在畫面上有沒有被玩家的身體擋住：牌面取 25 點，數落在帽子和身體輪廓裡的
 float Cr(Vector2 o, Vector2 a, Vector2 b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
 Vector2[] Hull(Vector2[] p) { var s = p.OrderBy(v => v.x).ThenBy(v => v.y).ToArray(); var h = new List<Vector2>(); foreach (var pass in new[] { s, s.Reverse().ToArray() }) { int b = h.Count; foreach (var v in pass) { while (h.Count >= b + 2 && Cr(h[h.Count - 2], h[h.Count - 1], v) <= 0) h.RemoveAt(h.Count - 1); h.Add(v); } h.RemoveAt(h.Count - 1); } return h.ToArray(); }
@@ -27,11 +27,11 @@ float Hidden(Transform card)
 foreach (var loser in all)
 {
     if (!ToEnd(loser)) { Is($"{loser} loses: reached the end", false, $"{g.CardStep} {g.Cards?.Loser}"); continue; }
-    var moves = all.ToDictionary(a => a, a => new HashSet<string>()); var open = all.ToDictionary(a => a, a => 0f); float hidden = 0; var sec = new Dictionary<string, float> { ["flip"] = 0, ["reaction"] = 0, ["collect"] = 0 }; var me = g.Stage.Cast[loser]; var pile = g.Stage.Pile.position; float still = 0, atPile = 9, nodAt = -1, near = 9; Vector3 last = Vector3.zero, rest = Vector3.zero; bool face = true;
+    var moves = all.ToDictionary(a => a, a => new HashSet<string>()); var open = all.ToDictionary(a => a, a => 0f); float hidden = 0, chin = 9; var sec = new Dictionary<string, float> { ["flip"] = 0, ["reaction"] = 0, ["collect"] = 0 }; var me = g.Stage.Cast[loser]; var pile = g.Stage.Pile.position; float still = 0, atPile = 9, nodAt = -1, near = 9; Vector3 last = Vector3.zero, rest = Vector3.zero; bool face = true;
     while (g.Flow.Current == Beat.Cards && sec.Values.Sum() < 14)
     {
         string step = g.CardStep == "" ? "collect" : g.CardStep; g.Advance(0.05f); sec[step] += 0.05f; if (g.CardStep != "reaction") continue;
-        foreach (var a in all) { var p = g.Stage.Cast[a]; moves[a].Add(Get<Move>(p, "move").ToString()); }
+        if (Get<Move>(me, "move") == Move.Nod && me.Look.HasValue) chin = Mathf.Min(chin, me.Look.Value.y); foreach (var a in all) { var p = g.Stage.Cast[a]; moves[a].Add(Get<Move>(p, "move").ToString()); }
         var card = Get<List<Transform>>(g, "loose").LastOrDefault(); if (card == null) { face = false; continue; } var flat = card.position; flat.y = 0; var seat = me.Root.position; seat.y = 0; var c = pile; c.y = 0;
         if ((card.position - last).magnitude < 0.0005f && (flat - c).magnitude > 0.45f) { still += 0.05f; rest = card.position; near = (flat - seat).magnitude; if (nodAt < 0 && Get<Move>(me, "move") == Move.Nod) nodAt = still; hidden = Mathf.Max(hidden, Hidden(card)); foreach (var a in all) if (OpenHands(g.Stage.Cast[a])) open[a] += 0.05f; } last = card.position; atPile = (flat - c).magnitude;
     }
@@ -40,6 +40,7 @@ foreach (var loser in all)
     Is($"{loser} loses: the loser nods, the others do not", moves[loser].Contains("Nod") && all.Where(a => a != loser).All(a => !moves[a].Contains("Nod")), seen);
     Is($"{loser} loses: the card rests about 2 s in front of the loser", still > 1.8f && still < 2.4f && near < 1.2f && nodAt >= 0, $"still={still:0.00} near={near:0.00} nodAt={nodAt:0.00}");
     Is($"{loser} loses: the other two open their empty hands meanwhile", all.Where(a => a != loser).All(a => open[a] > 1) && open[loser] == 0, string.Join(" ", open.Select(s => $"{s.Key}={s.Value:0.0}s")));
+    Is($"{loser} loses: looks up at the others before nodding", chin > 0.4f && chin < 9, $"{chin:0.00}");
     Is($"{loser} loses: nothing covers the card while it rests", hidden == 0, $"hidden={hidden:P0}");
     Is($"{loser} loses: then it joins the middle, before everything is gathered", atPile < 0.45f && face, $"{atPile:0.00}");
     Is($"{loser} loses: 2 + 5 + 3 seconds", Mathf.Abs(sec["flip"] - 2) < 0.12f && Mathf.Abs(sec["reaction"] - 5) < 0.12f && Mathf.Abs(sec["collect"] - 3) < 0.12f, string.Join(" ", sec.Select(s => $"{s.Key}={s.Value:0.00}")));

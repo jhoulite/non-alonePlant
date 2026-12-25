@@ -45,7 +45,7 @@ namespace Slice
         // 兩張一起飛到中間上方，再落到成對的牌堆
         IEnumerator PairToPile(Transform a, Transform b, string flipTo)
         {
-            var rot = stage.Cam.transform.rotation; var size = CardSize(7, Above(0)()); Side(Fly(a, Above(-0.09f), rot, size, 0.42f, 0.12f, flipTo)); yield return Fly(b, Above(0.09f), rot, size, 0.42f, 0.12f, flipTo);
+            var rot = stage.Cam.transform.rotation; var size = CardSize(7, Above(0)()); Side(Fly(a, Above(-0.05f), rot, size, 0.42f, 0.12f, flipTo)); yield return Fly(b, Above(0.05f), rot, size, 0.42f, 0.12f, flipTo);
             yield return Wait(0.18f); foreach (var c in new[] { a, b }) { var s = stage.PileSpot(); loose.Remove(c); c.SetParent(stage.Pile, true); Side(Fly(c, () => s.pos, s.rot, new Vector3(0.2f, 0.3f, 1), 0.36f, 0.08f)); }
         }
 
@@ -53,7 +53,7 @@ namespace Slice
         void Outs() { if (cards.Over) return; foreach (var a in balance.card.turnOrder) if (cards.HandOf(a).Count == 0 && outOf.Add(a)) { stage.Cast[a].CardHand = -1; Side(LeanBack(stage.Cast[a])); } }
         IEnumerator LeanBack(Puppet p)
         {
-            var e = F["ending"]; var l = F["lesson"]; Idle(p); p.Look = stage.Cast[CurrentDrawer].HeadAt; p.Lean = 0; p.HandL = e["openL"].V3(); p.HandR = e["openR"].V3(); yield return Wait(l.F("openHandsSec"));
+            var l = F["lesson"]; Idle(p); p.Look = stage.Cast[CurrentDrawer].HeadAt; p.Lean = 0; OpenHands(p); yield return Wait(l.F("openHandsSec"));
             Moment("拍5_手空了"); p.Lean = l["backLean"].F(Stage.Key(p.Actor)); p.HandL = l["backL"].V3(); p.HandR = l["backR"].V3();
         }
     }
