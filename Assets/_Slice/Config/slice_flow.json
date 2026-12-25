@@ -187,6 +187,24 @@
     "grandpa": -14,
     "player": 4
   },
+  "ending": {
+    "note": "牌局結尾，作者 2026-12-25 定的動作；秒數和位置是技術估計，總長仍是 slice_balance.json 的 endReactionSec。front＝焦木放在輸的人面前哪裡（座位座標），openL／openR＝攤開空手時手的位置，besidePile＝最後放在成對牌堆旁邊的位移",
+    "placeSec": 0.9,
+    "staySec": 2.1,
+    "nodAtSec": 0.4,
+    "toCenterSec": 0.8,
+    "turnDeg": 8,
+    "front": {
+      "stranger": [0, 0.03, 0.8],
+      "grandpa": [-0.5, 0.03, 0.52],
+      "player": [-0.64, 0.03, 0.46]
+    },
+    "frontSize": [0.36, 0.54, 1],
+    "pileSize": [0.28, 0.42, 1],
+    "besidePile": [0.34, 0.03, -0.08],
+    "openL": [-0.42, 0.5, 0.42],
+    "openR": [0.42, 0.5, 0.42]
+  },
   "turnPose": {
     "note": "UIUX 2026-12-25：輪到的人前傾並伸出空手，另外兩人幾乎坐直只轉頭；三人同一套動作。hold＝輪到他時拿牌的位置（放低，讓開臉），reachY＝伸手的目標高度。grandpaLegReach＝爺爺打牌時腳收回的比例，避開玩家的帽尖",
     "lean": {

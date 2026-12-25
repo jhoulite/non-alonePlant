@@ -129,17 +129,23 @@ namespace Slice
             }
         }
 
-        // 翻牌 2 秒 → 三人反應 5 秒 → 一起收牌 3 秒。苦笑只在翻牌後出現
+        // 翻牌 2 秒 → 三人反應 5 秒 → 一起收牌 3 秒。反應段（作者 2026-12-25「用這個動作」「照這兩點改」「不要苦笑」）：輸的人把焦木放在自己面前、停約 2 秒、點頭，另外兩人攤開空手，焦木再放到中間。誰輸都一樣
         IEnumerator FinishGame()
         {
             var c = balance.card; var e = cards.End(); LogShow(e); logs.loser = Stage.Key(e.Loser); logs.cardsEndedAt = SliceClock.Now; CardStep = "flip"; foreach (var f in stage.Fans.Values) f.Open = 0; hand.MyTurn = false; var loser = stage.Cast[e.Loser]; foreach (var p in stage.Cast.Values) { int h = p.CardHand; Idle(p); p.CardHand = h; if (h >= 0) HoldCards(p); p.Lean = 4; p.Look = loser.HeadAt; }
             var held = HandSpot(loser) - stage.Cam.transform.forward * 1.3f; if (e.Loser == Actor.Player) held = stage.Cam.ViewportToWorldPoint(new Vector3(0.5f, 0.24f, 6.5f)); Func<Vector3> show = () => held; var q = TakeCard(e.Loser, 0); sound.Play("card_flip"); GhostShown = true; yield return Fly(q, show, stage.Cam.transform.rotation, CardSize(11, held), 0.8f, 0.15f, "card_large_joker"); Moment("拍5_翻牌"); yield return Wait(c.endFlipSec - 0.8f);
-            foreach (var p in stage.Cast.Values) { p.CardHand = -1; Idle(p); p.Look = loser.HeadAt; } CardStep = "reaction"; if (loser != Me) Side(Slide(q, Aside(held, loser == Stranger ? -1 : 1), 0.8f)); loser.Play(loser == Grandpa ? Move.Nod : Move.Wry); loser.Look = q.position; yield return Wait(0.9f); foreach (var p in stage.Cast.Values) if (p != loser && p != Grandpa) p.Play(Move.Laugh); yield return Wait(0.6f); Moment("拍5_苦笑"); yield return Wait(c.endReactionSec - 1.5f);
+            CardStep = "reaction"; yield return PutDown(loser, q, c.endReactionSec);
             CardStep = "collect"; PackCards(); foreach (var p in stage.Cast.Values) { p.Look = stage.Pile.position; if (p != Grandpa) p.Play(Move.Give); } yield return Wait(c.endCollectSec); foreach (var p in stage.Cast.Values) Idle(p); CardStep = "";
         }
 
-        // 翻牌後讓開：往外側下方移約 120 px，上緣低於畫面 y=420，露出臉和肩膀
-        Vector3 Aside(Vector3 held, int side) { var v = stage.Cam.WorldToViewportPoint(held); v.x += side * 85f / 1920; v.y = Mathf.Min(v.y - 85f / 1080, 1 - 420f / 1080 - 0.0835f); return stage.Cam.ViewportToWorldPoint(v); }
+        // 放下焦木這一套，結尾用；之後發牌前的示範也用同一套
+        IEnumerator PutDown(Puppet who, Transform q, float total)
+        {
+            var e = F["ending"]; float place = e.F("placeSec"), stay = e.F("staySec"), center = e.F("toCenterSec"); var flat = Quaternion.Euler(90, e.F("turnDeg"), 0); var others = stage.Cast.Values.Where(p => p != who).ToArray(); var front = who.Root.TransformPoint(e["front"][Stage.Key(who.Actor)].V3());
+            foreach (var p in stage.Cast.Values) { Idle(p); p.Look = front; } who.Play(Move.Give); yield return Fly(q, () => front, flat, e["frontSize"].V3(), place, 0.1f);
+            foreach (var p in others) { p.HandL = e["openL"].V3(); p.HandR = e["openR"].V3(); p.Look = who.HeadAt; } yield return Wait(e.F("nodAtSec")); who.Play(Move.Nod); yield return Wait(0.5f); Moment("拍5_放下焦木"); yield return Wait(stay - e.F("nodAtSec") - 0.5f);
+            var mid = stage.Pile.position + e["besidePile"].V3(); who.Look = mid; who.Play(Move.Give); yield return Fly(q, () => mid, flat, e["pileSize"].V3(), center, 0.12f); foreach (var p in stage.Cast.Values) p.Look = mid; yield return Wait(total - place - stay - center);
+        }
 
         // 收牌：場上所有的牌都以牌背朝上收到中間，然後收走。中途離開也走這裡，不會翻出任何一張
         void PackCards()
