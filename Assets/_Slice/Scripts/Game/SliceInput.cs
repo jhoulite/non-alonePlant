@@ -11,18 +11,19 @@ namespace Slice
         public bool Released { get; private set; }
         public bool Held { get; private set; }
         public bool Action { get; private set; }                 // 空白鍵：主按鈕／敲鍋的捷徑
+        public bool Cancel { get; private set; }                 // Esc
         public int GestureKey { get; private set; } = -1;        // 1–6：手勢捷徑
-        public bool Scripted; Vector2 nextPos; bool nextHeld;
+        public bool Scripted; Vector2 nextPos; bool nextHeld, nextCancel;
 
-        public void Script(Vector2 pos, bool held) { nextPos = pos; nextHeld = held; }
+        public void Script(Vector2 pos, bool held, bool cancel = false) { nextPos = pos; nextHeld = held; nextCancel = cancel; }
         public void Tick()
         {
-            bool was = Held; Action = false; GestureKey = -1;
-            if (Scripted) { Pos = nextPos; Held = nextHeld; }
+            bool was = Held; Action = Cancel = false; GestureKey = -1;
+            if (Scripted) { Pos = nextPos; Held = nextHeld; Cancel = nextCancel; nextCancel = false; }
             else
             {
                 var m = Mouse.current; if (m != null) { var p = m.position.ReadValue(); Pos = new Vector2(p.x / Screen.width, p.y / Screen.height); Held = m.leftButton.isPressed; }
-                var k = Keyboard.current; if (k != null) { Action = k.spaceKey.wasPressedThisFrame; var d = new[] { k.digit1Key, k.digit2Key, k.digit3Key, k.digit4Key, k.digit5Key, k.digit6Key }; for (int i = 0; i < 6; i++) if (d[i].wasPressedThisFrame) GestureKey = i; }
+                var k = Keyboard.current; if (k != null) { Action = k.spaceKey.wasPressedThisFrame; Cancel = k.escapeKey.wasPressedThisFrame; var d = new[] { k.digit1Key, k.digit2Key, k.digit3Key, k.digit4Key, k.digit5Key, k.digit6Key }; for (int i = 0; i < 6; i++) if (d[i].wasPressedThisFrame) GestureKey = i; }
             }
             Pressed = Held && !was; Released = !Held && was;
         }

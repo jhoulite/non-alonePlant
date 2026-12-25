@@ -9,7 +9,7 @@ using Object = UnityEngine.Object;
 
 namespace Slice
 {
-    // 固定斜角，只移動目標點和推近距離。角度在 greybox_layout.json，還沒定案。
+    // 固定斜角，只移動目標點和推近距離。角度在 greybox_layout.json，作者 2026-12-25 確認，要改先問作者。
     public sealed class CameraRig
     {
         public readonly Camera Cam; readonly Quaternion rot; readonly JToken shots; Vector3 at, from, to; float h, h0, h1, t = 1, dur = 1;
@@ -19,8 +19,8 @@ namespace Slice
             Cam.fieldOfView = cfg.F("verticalFovDeg"); Cam.nearClipPlane = 0.3f; Cam.farClipPlane = 80; Cam.clearFlags = CameraClearFlags.SolidColor; rot = Quaternion.Euler(cfg.F("elevationDeg"), -cfg.F("azimuthDeg"), 0); Cut("walk");
         }
         public void Cut(string name) { at = shots[name]["target"].V3(); h = shots[name].F("frameHeightM"); t = 1; Apply(); }
-        public void Go(string name) { from = at; to = shots[name]["target"].V3(); h0 = h; h1 = shots[name].F("frameHeightM"); dur = shots.F("easeSec"); t = 0; }
-        public void Tick(float dt) { if (t < 1) { t = Mathf.Min(1, t + dt / dur); float e = Ease.Smooth(t); at = Vector3.Lerp(from, to, e); h = Mathf.Lerp(h0, h1, e); Apply(); } }
+        public void Go(string name) { from = at; to = shots[name]["target"].V3(); h0 = h; h1 = shots[name].F("frameHeightM"); dur = shots.F("easeSec"); t = 0; if (Motion.Reduce) Tick(dur); }
+        public void Tick(float dt) { if (t < 1) { t = Motion.Reduce ? 1 : Mathf.Min(1, t + dt / dur); float e = Ease.Smooth(t); at = Vector3.Lerp(from, to, e); h = Mathf.Lerp(h0, h1, e); Apply(); } }
         void Apply() { Cam.transform.rotation = rot; Cam.transform.position = at - rot * Vector3.forward * (h / (2f * Mathf.Tan(Cam.fieldOfView * 0.5f * Mathf.Deg2Rad))); }
         public Vector2 View(Vector3 world) { var v = Cam.WorldToViewportPoint(world); return new Vector2(v.x, v.y); }
     }
@@ -29,7 +29,7 @@ namespace Slice
     public sealed class LightView
     {
         readonly Light fire, sun; readonly JToken night, dusk; readonly FirePower power; readonly Camera cam; readonly Transform[] flames; readonly Vector3[] flameScale; readonly float easeSec; float dark, darkTarget; double shown = 1;
-        public bool ReduceMotion; public float Dark => dark;
+        public bool ReduceMotion { get => Motion.Reduce; set => Motion.Reduce = value; } public float Dark => dark;
         public LightView(JToken night, JToken cfg, FirePower power, Camera cam, Transform campfire)
         {
             this.night = night; dusk = cfg["dusk"]; easeSec = cfg.F("easeSec"); this.power = power; this.cam = cam; fire = new GameObject("FireLight").AddComponent<Light>(); fire.type = LightType.Point; fire.range = night["fire"].F("range"); fire.transform.position = campfire.position + Vector3.up * night["fire"].F("heightM");
@@ -68,7 +68,7 @@ namespace Slice
     public sealed class Stage
     {
         public readonly SliceLibrary Lib; public readonly JObject Layout, Flow; public readonly CameraRig Rig; public readonly LightView Light; public readonly Steam Steam; public readonly Dictionary<Actor, Puppet> Cast = new Dictionary<Actor, Puppet>(); public readonly Dictionary<Actor, CardFan> Fans = new Dictionary<Actor, CardFan>();
-        public readonly Transform Campfire, Pot, Soup, Tomato, Chili, BowlPlayer, BowlStranger, Keepsake, Pile, FarMat, NearMat, Deck; public readonly List<Transform> Logs = new List<Transform>(); readonly MaterialPropertyBlock mpb = new MaterialPropertyBlock();
+        public readonly Transform Campfire, Pot, Soup, Tomato, Chili, BowlPlayer, BowlStranger, Keepsake, Pile, FarMat, NearMat, GrandpaMat, Deck; public readonly List<Transform> Logs = new List<Transform>(); readonly MaterialPropertyBlock mpb = new MaterialPropertyBlock();
         public Camera Cam => Rig.Cam;
         public Vector3 Place(string n) => Flow["places"][n].V3();
         public Vector3 Seat(Actor a) => Layout["scene"]["seats"][Key(a)]["pos"].V3();
@@ -87,7 +87,7 @@ namespace Slice
                 if (a != Actor.Player) Fans[a] = new CardFan(Key(a), sc["fans"], lib.Mat("CardBack"));
             }
             Transform Under(string model, Vector3 at, float y, string mat) => Model(model, at + Vector3.up * y, mat);
-            foreach (var a in new[] { Actor.Stranger, Actor.Grandpa }) { var u = sc["seats"][Key(a)]["under"]; Under((string)u["model"], Seat(a), u.F("y"), (string)u["mat"]); }
+            foreach (var a in new[] { Actor.Stranger, Actor.Grandpa }) { var u = sc["seats"][Key(a)]["under"]; var t = Under((string)u["model"], Seat(a), u.F("y"), (string)u["mat"]); if (a == Actor.Grandpa) GrandpaMat = t; }
             var pu = sc["seats"]["player"]["under"]; NearMat = Under((string)pu["model"], Seat(Actor.Player), pu.F("y"), (string)pu["mat"]); FarMat = Under("Seat_Mat", Place("farSeat"), pu.F("y"), "Prop");
             Pot = Model("Pot", Place("potStart"), "Prop"); Pot.rotation = Quaternion.Euler(0, sc.F("potYawDeg"), 0); Part(Pot, "PotBody").GetComponent<Renderer>().sharedMaterial = lib.Mat("Pot"); Soup = Part(Pot, "Soup"); Tomato = Model("Tomato", Place("tomato"), "Prop"); Chili = Model("Chili", Place("chili"), "Prop");
             BowlPlayer = Model("Bowl", Place("bowlPlayer"), "Prop"); BowlStranger = Model("Bowl", Place("bowlPlayer"), "Prop"); Keepsake = Model("Keepsake", Place("keepsakeStart"), "Prop"); Keepsake.localScale = Vector3.one * 1.25f;
@@ -115,6 +115,7 @@ namespace Slice
         {
             var g = Object.Instantiate(Lib.Model(file)); g.name = file; g.transform.position = pos; foreach (var r in g.GetComponentsInChildren<Renderer>(true)) { r.sharedMaterial = Lib.Mat(mat); r.shadowCastingMode = ShadowCastingMode.Off; } return g.transform;
         }
+        public static void Kill(Object o) { if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o); }
         public static Transform Part(Transform t, string name) => t.GetComponentsInChildren<Transform>(true).First(x => x.name == name);
         public static Transform Quad(string name, Material m) { var q = GameObject.CreatePrimitive(PrimitiveType.Quad); q.name = name; Object.Destroy(q.GetComponent<Collider>()); var r = q.GetComponent<Renderer>(); r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; return q.transform; }
         public void Tint(Transform quad, string tex, Color c) { mpb.Clear(); mpb.SetTexture("_BaseMap", Lib.Tex(tex)); mpb.SetColor("_BaseColor", c); quad.GetComponent<Renderer>().SetPropertyBlock(mpb); }
@@ -123,7 +124,7 @@ namespace Slice
 
         public void Tick(float dt)
         {
-            Rig.Tick(dt); Light.Tick(dt); foreach (var p in Cast.Values) p.Tick(dt);
+            Rig.Tick(dt); Light.Tick(dt); foreach (var p in Cast.Values) p.Tick(dt); var gp = Cast[Actor.Grandpa].Root.position; GrandpaMat.position = new Vector3(gp.x, GrandpaMat.position.y, gp.z);      // 坐墊跟著爺爺挪
             foreach (var kv in Fans) { var p = Cast[kv.Key]; if (kv.Value.Count > 0 && p.CardHand >= 0) kv.Value.Tick(Cam, p.HandWorld(p.CardHand), dt); }
             Steam.At = Pot.position + Vector3.up * 0.24f; Steam.Tick(dt);
         }

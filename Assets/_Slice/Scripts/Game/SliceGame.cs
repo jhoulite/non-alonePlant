@@ -44,13 +44,16 @@ namespace Slice
             if (Hold) return; SliceClock.RealTime = Steps == 1; SliceClock.TickAudio(Time.unscaledDeltaTime); float step = Steps == 1 ? Mathf.Min(Time.unscaledDeltaTime, 0.1f) : 1f / 60;
             for (int i = 0; i < Steps && !Hold; i++) Step(step);
         }
+        void OnApplicationQuit() { if (!over && Auto == null && logs != null && logs.beats.Count > 0) { CloseBeat(false); logs.Save(LogDir); } }      // 玩到一半關掉也留下紀錄
         void OnApplicationFocus(bool on) { if (!on && !Input.Scripted) focusLost = true; }
 
+        public void Advance(float sec) { SliceClock.RealTime = false; for (float t = 0; t < sec; t += 1f / 60) Step(1f / 60); }      // 檢查用：一次走完一段時間
+        public PlayerHandView Hand => hand; public int Selected => selected; public Transform RingView => ring;
         void Step(float d)
         {
             dt = d; SliceClock.Tick(d); power.Tick(d); Auto?.Tick(d); Input.Tick(); Route();
             main.Step(); for (int i = 0; i < side.Count; i++) side[i].Step(); side.RemoveAll(r => r.Done);
-            foreach (var b in bobs) { var p = b.t.position; p.y = b.y + 0.045f * (1 + Mathf.Sin((float)SliceClock.Now * 3.2f)); b.t.position = p; }
+            foreach (var b in bobs) if (!Motion.Reduce) { var p = b.t.position; p.y = b.y + 0.045f * (1 + Mathf.Sin((float)SliceClock.Now * 3.2f)); b.t.position = p; }
             stage.Tick(d); hand.Tick(d); ui.Tick(d); sound.Tick(d); clicked = null; gesture = null;
         }
 
@@ -73,12 +76,14 @@ namespace Slice
         void Route()
         {
             if (over) { if (Input.Pressed && ui.FadeNow > 0.98f && Auto == null) Restart(Beat.Arrive, Environment.TickCount); return; }
-            var hover = OverUi ? null : SpotAt(Input.Pos); ringA = Mathf.MoveTowards(ringA, hover != null && hover.Ring ? 1 : 0, dt * 6); if (hover != null && hover.Ring) { var g = hover.At(); ring.position = new Vector3(g.x, 0.02f, g.z); ring.localScale = Vector3.one * 0.95f; } stage.Tint(ring, "tap_ring", new Color(1, 0.88f, 0.66f, 0.75f * ringA));
+            if (Input.Pressed && ui.ButtonAt(Input.Pos) == "leave") { ui.Btn("leave").Pulse = 1; Leave(); return; }      // 離開永遠一下就有效，不管開著什麼
+            if (Input.Cancel) { if (ui.WheelOpen) { ui.WheelOpen = false; ui.WheelHover = -1; } else if (ui.PanelOpen) ui.PanelOpen = false; else selected = -1; return; }      // Esc 只取消，不會離開
+            var hover = OverUi ? null : SpotAt(Input.Pos); Vector3? glow = hover != null && hover.Ring ? hover.At() : Motion.Reduce && bobs.Count > 0 ? bobs[(int)(SliceClock.Now / 1.6) % bobs.Count].t.position : (Vector3?)null; ringA = Mathf.MoveTowards(ringA, glow.HasValue ? 1 : 0, dt * 6); if (glow.HasValue) { ring.position = new Vector3(glow.Value.x, 0.02f, glow.Value.z); ring.localScale = Vector3.one * 0.95f; } stage.Tint(ring, "tap_ring", new Color(1, 0.88f, 0.66f, 0.75f * ringA));
             if (ui.WheelOpen)
             {
-                ui.WheelHover = ui.WheelAt(Input.Pos);
-                bool pick = wheelDrag ? Input.Released : Input.Pressed; if (!pick) return; string over = ui.ButtonAt(Input.Pos);
-                if (ui.WheelHover >= 0) SendGesture(ui.WheelHover); else if (wheelDrag && over == "gesture") { wheelDrag = false; return; } else logs.gestures.Add(new SliceLogs.GestureRow { time = SliceClock.Now, beat = (int)flow.Current, gesture = "", sent = false });
+                bool onButton = ui.ButtonAt(Input.Pos) == "gesture"; ui.WheelHover = onButton ? -1 : ui.WheelAt(Input.Pos);      // 手勢鈕本身落在轉盤範圍裡，放開在鈕上不算選
+                bool pick = wheelDrag ? Input.Released : Input.Pressed; if (!pick) return; 
+                if (ui.WheelHover >= 0) SendGesture(ui.WheelHover); else if (wheelDrag && onButton) { wheelDrag = false; return; } else logs.gestures.Add(new SliceLogs.GestureRow { time = SliceClock.Now, beat = (int)flow.Current, gesture = "", sent = false });
                 ui.WheelOpen = false; ui.WheelHover = -1; return;
             }
             if (Input.GestureKey >= 0 && ui.Btn("gesture").On) SendGesture(Input.GestureKey);
@@ -90,7 +95,6 @@ namespace Slice
                 ui.Btn(b).Pulse = 1; clicked = "btn:" + b;
                 switch (b)
                 {
-                    case "leave": Leave(); break;
                     case "skip": sound.Play("ui_tap"); Skip(); break;
                     case "settings": ui.PanelOpen = true; ui.PanelText(stage.Light.ReduceMotion, volume); break;
                     case "gesture": ui.WheelOpen = true; wheelDrag = true; break;
@@ -109,7 +113,8 @@ namespace Slice
         {
             yield return Wait(0.7f); if (Stranger.Moving || !Stranger.Root.gameObject.activeSelf || Stranger.WalkSpeed > 0) yield break; Stranger.Look = Me.HeadAt; Stranger.Play(g == "bow" ? Move.Bow : g == "smile" ? Move.Smile : Move.Nod);
         }
-        void Bubble(Puppet who, string icon, float sec = 1.8f) => ui.Icon(icon, () => who.HeadTop, 7, new Vector2(0, 4), null, sec).Pop = 1;
+        void Bubble(Puppet who, string icon, float sec = 1.8f) { ui.Icon("dot", () => who.HeadTop, 10.5f, new Vector2(0, 4.5f), Plate, sec).Pop = 1; ui.Icon(icon, () => who.HeadTop, 6.6f, new Vector2(0, 4.5f), null, sec).Pop = 1; }
+        static readonly Color Plate = new Color(0.10f, 0.09f, 0.09f, 0.85f);
 
         // 自動試玩讀的：現在畫面上點得到什麼
         public Dictionary<string, Vector2> Targets()
@@ -151,6 +156,9 @@ namespace Slice
         void Bob(params Transform[] ts) { StopBob(); foreach (var t in ts) bobs.Add((t, t.position.y)); }
         void StopBob() { foreach (var b in bobs) if (b.t != null) { var p = b.t.position; p.y = b.y; b.t.position = p; } bobs.Clear(); foreach (var f in stage.Fans.Values) f.Bob = false; }
 
+        IEnumerator PlayIn(float sec, string s) { yield return Wait(sec); sound.Play(s); }
+        // 可以拿的東西自己輕輕起伏一次；減少動態時改成亮一圈
+        IEnumerator RiseOnce(Transform t, Func<bool> stop) { yield return Wait(0.6f); if (stop()) yield break; if (Motion.Reduce) { Bob(t); yield return Wait(4); if (!stop()) StopBob(); yield break; } float y = t.position.y; for (float k = 0; k < 1 && !stop(); k += dt / 1.8f) { var p = t.position; p.y = y + 0.12f * Mathf.Sin(k * Mathf.PI); t.position = p; yield return null; } if (!stop()) { var p = t.position; p.y = y; t.position = p; } }
         sealed class Hint { public Transform[] Bobs = new Transform[0]; public Func<Vector3> PointAt; public string Icon; public Func<Vector3> IconAt; public CardFan Fan; public Puppet Who; }
         // 等玩家動。10 秒輕輕起伏、25 秒陌生人看或指、45 秒出現一次圖示，之後安靜
         IEnumerator WaitPlayer(Func<bool> done, Hint h, float giveUpSec = float.PositiveInfinity)

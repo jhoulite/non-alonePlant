@@ -52,7 +52,7 @@ namespace Slice
         // 中途離開：短音效 0.1 秒內淡掉並取消排程，火和風不停
         public void StopSfx() { foreach (var v in sfx) v.stopping = true; bubbleTarget = 0; bubbleW = Mathf.Min(bubbleW, 0.3f); }
         public bool SfxSilent => sfx.All(v => !v.src.isPlaying || v.src.volume < 0.001f) ;
-        public void AddLog() { power.AddLog(); Played.Add((SliceClock.Now, "fire_log")); if (SliceClock.RealTime) Start(sfx, kinds["fire_log"][picker.Next("fire_log", fire.log.clips)], (float)(fire.log.volume * fire.fireGroupVolume), -1); }
+        public void AddLog() { power.AddLog(); Played.Add((SliceClock.Now, "fire_log")); if (SliceClock.RealTime) Start(sfx, kinds["fire_log"][picker.Next("fire_log", fire.log.clips)], (float)(fire.log.volume * fire.fireGroupVolume) * Mathf.Lerp(0.35f, 1, near), -1); }
 
         public void Tick(float dt)
         {

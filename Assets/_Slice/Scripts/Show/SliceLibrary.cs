@@ -25,6 +25,9 @@ namespace Slice
     }
 
     // 全切片共用的時間。加速試玩時一個畫面跑很多小步，所以大家都用這裡的 Now／Dt，不直接用 Time。
+    // 「減少動態」：鏡頭瞬切，東西不起伏，圖示和按鈕不彈跳；提示改成亮一圈
+    public static class Motion { public static bool Reduce; }
+
     public static class SliceClock
     {
         public static double Now { get; private set; }

@@ -24,7 +24,7 @@ namespace Slice
         {
             this.lib = lib; this.cam = cam; cfg = (JObject)layout["buttons"]; var g = new GameObject("UI", typeof(Canvas), typeof(CanvasScaler)); root = (RectTransform)g.transform; g.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay; var s = g.GetComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1000, 100 * U); s.matchWidthOrHeight = 1;
             worldLayer = new GameObject("WorldIcons", typeof(RectTransform)).GetComponent<RectTransform>(); worldLayer.SetParent(root, false); worldLayer.anchorMin = Vector2.zero; worldLayer.anchorMax = Vector2.one; worldLayer.sizeDelta = Vector2.zero;
-            foreach (var kv in new[] { ("leave", "btn_leave"), ("settings", "btn_settings"), ("gesture", "btn_gesture"), ("main", "btn_main_draw") }) AddButton(kv.Item1, kv.Item2, (float)cfg["items"][kv.Item1]["diameterH"], Center(kv.Item1)); AddButton("skip", "btn_skip", 8, new Vector2(Center("settings").x, 72));      // skip 的位置是技術暫放，UIUX 還沒看過
+            foreach (var kv in new[] { ("leave", "btn_leave"), ("settings", "btn_settings"), ("gesture", "btn_gesture"), ("main", "btn_main_draw") }) AddButton(kv.Item1, kv.Item2, (float)cfg["items"][kv.Item1]["diameterH"], Center(kv.Item1)); AddButton("skip", "btn_skip", 7, new Vector2(Center("settings").x, 21));      // UIUX 2026-12-25：放在設定鈕下方，離主按鈕遠
             wheel = Img(root, "Wheel", "dot", new Color(0.10f, 0.09f, 0.09f, 0.72f), 45, 45); At(wheel, WheelCenter); wheelHot = Img(wheel, "Hot", "dot", new Color(1, 0.86f, 0.62f, 0.26f), 14, 14).GetComponent<RawImage>(); wheelIcons = Gestures.Select((n, i) => { var r = Img(wheel, n, "g_" + n, Cream, 8, 8); r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f); r.anchoredPosition = WheelOffset(i) * U; return r.GetComponent<RawImage>(); }).ToArray(); wheelHot.rectTransform.anchorMin = wheelHot.rectTransform.anchorMax = new Vector2(0.5f, 0.5f); wheel.gameObject.SetActive(false);
             var font = Font.CreateDynamicFontFromOSFont(new[] { "PingFang TC", "Heiti TC", "Arial Unicode MS" }, 40);     // 切片暫用系統字型，正式版要換成有授權的字型檔
             lineBg = Img(root, "LineBg", "soft_blob", new Color(0, 0, 0, 0), 120, 20).GetComponent<RawImage>(); At(lineBg.rectTransform, new Vector2(50, 84)); line = Label(root, font, 4.2f, 120); At(line.rectTransform, new Vector2(50, 84));
@@ -67,21 +67,21 @@ namespace Slice
         public sealed class WorldIcon { public RectTransform Rt; public RawImage Img; public Func<Vector3> World; public Vector2 OffsetH; public float SizeH, Alpha, Target; public Color Tint = Color.white; public float Until = -1; public bool Gone; public float Pop; }
         public WorldIcon Icon(string tex, Func<Vector3> world, float sizeH, Vector2 offsetH = default, Color? tint = null, float seconds = -1)
         {
-            var r = Img(worldLayer, "World_" + tex, tex, Color.clear, sizeH, sizeH); var w = new WorldIcon { Rt = r, Img = r.GetComponent<RawImage>(), World = world, OffsetH = offsetH, SizeH = sizeH, Target = 1, Tint = tint ?? Cream, Until = seconds < 0 ? -1 : (float)SliceClock.Now + seconds }; icons.Add(w); return w;
+            var pic = lib.Tex(tex); var r = Img(worldLayer, "World_" + tex, tex, Color.clear, sizeH * pic.width / pic.height, sizeH); var w = new WorldIcon { Rt = r, Img = r.GetComponent<RawImage>(), World = world, OffsetH = offsetH, SizeH = sizeH, Target = 1, Tint = tint ?? Cream, Until = seconds < 0 ? -1 : (float)SliceClock.Now + seconds }; icons.Add(w); return w;
         }
         public void ClearIcons() { foreach (var i in icons) { i.Target = 0; i.Gone = true; } }
         public Vector2 IconPos(WorldIcon w) { var v = cam.WorldToViewportPoint(w.World()); return new Vector2(v.x + w.OffsetH.x / 100 / Aspect, Mathf.Min(v.y + w.OffsetH.y / 100, 0.93f)); }
 
         public void Tick(float dt)
         {
-            foreach (var b in buttons.Values) { b.Alpha = Mathf.MoveTowards(b.Alpha, b.Target, dt * 5); b.Pulse = Mathf.MoveTowards(b.Pulse, 0, dt * 4); b.Rt.localScale = Vector3.one * (1 - 0.1f * b.Pulse); var c = Ink; c.a *= b.Alpha; b.Disc.color = c; c = Cream; c.a = b.Alpha; b.Icon.color = c; }
-            wheelW = Mathf.MoveTowards(wheelW, WheelOpen ? 1 : 0, dt * 7); wheel.gameObject.SetActive(wheelW > 0); wheel.localScale = Vector3.one * Mathf.Lerp(0.7f, 1, Ease.Smooth(wheelW)); wheelHot.enabled = WheelHover >= 0; if (WheelHover >= 0) wheelHot.rectTransform.anchoredPosition = WheelOffset(WheelHover) * U;
+            foreach (var b in buttons.Values) { b.Alpha = Mathf.MoveTowards(b.Alpha, b.Target, dt * 5); b.Pulse = Mathf.MoveTowards(b.Pulse, 0, dt * 4); b.Rt.localScale = Vector3.one * (Motion.Reduce ? 1 : 1 - 0.1f * b.Pulse); var c = Ink; c.a *= b.Alpha; b.Disc.color = c; c = Cream; c.a = b.Alpha; b.Icon.color = c; }
+            wheelW = Mathf.MoveTowards(wheelW, WheelOpen ? 1 : 0, dt * 7); wheel.gameObject.SetActive(wheelW > 0); wheel.localScale = Vector3.one * (Motion.Reduce ? 1 : Mathf.Lerp(0.7f, 1, Ease.Smooth(wheelW))); wheelHot.enabled = WheelHover >= 0; if (WheelHover >= 0) wheelHot.rectTransform.anchoredPosition = WheelOffset(WheelHover) * U;
             panel.gameObject.SetActive(PanelOpen); At(panel, PanelAt); lineW = Mathf.MoveTowards(lineW, lineTarget, dt * 1.4f); line.color = new Color(Cream.r, Cream.g, Cream.b, lineW); lineBg.color = new Color(0, 0, 0, 0.62f * lineW); fadeW = Mathf.MoveTowards(fadeW, fadeTo, dt * fadeSpeed); fade.color = new Color(0, 0, 0, Ease.Smooth(fadeW));
             for (int k = icons.Count - 1; k >= 0; k--)
             {
                 var i = icons[k]; if (i.Until >= 0 && SliceClock.Now > i.Until) { i.Target = 0; i.Gone = true; } i.Alpha = Mathf.MoveTowards(i.Alpha, i.Target, dt * 5); i.Pop = Mathf.MoveTowards(i.Pop, 0, dt * 3.4f);
                 if (i.Gone && i.Alpha <= 0) { UnityEngine.Object.Destroy(i.Rt.gameObject); icons.RemoveAt(k); continue; }
-                var p = IconPos(i); i.Rt.anchorMin = i.Rt.anchorMax = p; i.Rt.anchoredPosition = Vector2.zero; i.Rt.localScale = Vector3.one * (1 + 0.35f * Mathf.Sin(i.Pop * Mathf.PI)); var c = i.Tint; c.a *= i.Alpha; i.Img.color = c;
+                var p = IconPos(i); i.Rt.anchorMin = i.Rt.anchorMax = p; i.Rt.anchoredPosition = Vector2.zero; i.Rt.localScale = Vector3.one * (Motion.Reduce ? 1 : 1 + 0.35f * Mathf.Sin(i.Pop * Mathf.PI)); var c = i.Tint; c.a *= i.Alpha; i.Img.color = c;
             }
         }
     }

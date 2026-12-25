@@ -46,6 +46,14 @@ class Mask:
             y = u**3 * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t**3 * p3[1]
             self.ell(x, y, radius(t), v=v)
 
+    def spline(self, pts, widths, steps=240):
+        """通過每一點的平滑曲線，粗細在各點之間漸變。"""
+        P = [pts[0]] + pts + [pts[-1]]; n = len(pts) - 1
+        for k in range(steps + 1):
+            u = k / steps * n; i = min(int(u), n - 1); t = u - i; a, b, c, e = P[i:i + 4]
+            x, y = (0.5 * (2 * q + (r - p) * t + (2 * p - 5 * q + 4 * r - w) * t * t + (3 * q - p - 3 * r + w) * t**3) for p, q, r, w in zip(a, b, c, e))
+            self.ell(x, y, (widths[i] + (widths[i + 1] - widths[i]) * t) / 2)
+
     def star(self, cx, cy, r1, r2, n=5, v=255, rot=-90):
         pts = []
         for i in range(n * 2):
@@ -124,16 +132,12 @@ def blanket():
     return m
 
 def smoke():
-    # UIUX 2026-12-25 第二輪：兩縷一高一低的細煙，平緩的 S，頂端慢慢變細消失，不捲圈；木柴約圖案寬的八成
+    # UIUX 2026-12-25 第三版：粗短的木頭加一縷煙（細橫木加兩道煙會像香菸，不要改回去）
     m = Mask()
-    def wisp(x, top, bottom, sway, r):
-        h = bottom - top; mid = bottom - h * 0.48
-        m.taper([(x, bottom), (x - sway, bottom - h * 0.16), (x - sway, bottom - h * 0.32), (x, mid)], lambda t: r * (1 - 0.18 * t))
-        m.taper([(x, mid), (x + sway, mid - h * 0.16), (x + sway * 0.9, mid - h * 0.36), (x + sway * 0.1, top)], lambda t: r * 0.82 * (1 - t) ** 0.75 + 0.35)
-    wisp(38, 5, 78, 13, 4.6)
-    wisp(65, 33, 78, 10, 4.2)
-    m.rrect(10, 80, 90, 95, 7)
-    m.ell(82, 87.5, 4.0, 4.6, v=0)
+    m.poly([(24, 62), (58, 62), (62, 52), (71, 55), (68, 62), (80, 62), (88, 68), (82, 74), (90, 81), (81, 87), (85, 94), (24, 94)])
+    for rx, ry, v in ((13, 16, 255), (9.5, 12.2, 0), (6.2, 8.4, 255), (2.6, 3.8, 0)): m.ell(24, 78, rx, ry, v=v)
+    m.line(44, 72, 62, 72, 3, v=0, cap=False); m.line(52, 84, 72, 84, 3, v=0, cap=False)
+    m.spline([(50, 64), (42, 50), (56, 36), (44, 21), (54, 5)], [9, 9, 8, 5.5, 1.5])
     return m
 
 
@@ -145,9 +149,10 @@ def q_mark():
     m.ell(50, 87, 8.6)
     return m
 
-def g_nod():     # 點頭：頭往下，旁邊一個往下的箭頭
-    m = Mask(); m.ell(38, 34, 23); m.rrect(12, 64, 64, 92, 14)
-    m.line(82, 16, 82, 50, 8); m.poly([(82, 72), (67, 46), (97, 46)])
+def g_nod():     # 點頭：低著的側臉，頭後方兩道弧線表示點動
+    m = Mask(); m.ell(43, 51, 22); m.poly([(23, 52), (5, 76), (34, 71)]); m.line(56, 69, 62, 86, 18)
+    for r in (31, 42): m.spline([(43 + r * math.cos(math.radians(a)), 51 + r * math.sin(math.radians(a))) for a in (-78, -52, -26, 0)], [6.5] * 4)
+    m.ell(32, 55, 3.4, v=0)
     return m
 
 def g_point():   # 指：握拳伸出食指
@@ -165,9 +170,9 @@ def g_ask():     # 詢問：歪著的頭，旁邊一個小問號
     m.taper([(68, 24), (68, 6), (95, 6), (93, 25)], lambda t: 4.6); m.taper([(93, 25), (92, 34), (81, 33), (81, 43)], lambda t: 4.6); m.ell(81, 56, 5.4)
     return m
 
-def g_bow():     # 鞠躬：側面，上身往前彎
-    m = Mask(); m.ell(78, 42, 13); m.line(60, 38, 34, 44, 17); m.line(32, 46, 34, 90, 13)
-    m.line(56, 44, 62, 64, 8)
+def g_bow():     # 鞠躬：側面，上身往前彎，兩條腿踩在地面線上
+    m = Mask(); m.ell(18, 40, 13); m.line(35, 33, 62, 38, 19); m.line(65, 42, 59, 82, 10.5); m.line(70, 42, 76, 82, 10.5)
+    m.line(40, 42, 37, 62, 7.5); m.line(30, 91, 94, 91, 6.5)
     return m
 
 def g_smile():
