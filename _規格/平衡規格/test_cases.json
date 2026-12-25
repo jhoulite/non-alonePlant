@@ -1,0 +1,1176 @@
+{
+ "note": "0=鬼；1..18 中 (id-1)/2 整數相同為一對。actor 順序同 turnOrder。hands 是丟完開局對子後的手牌，測試用，不受至少 3 張限制。",
+ "dealCases": [
+  {
+   "deck": [
+    9,
+    5,
+    10,
+    16,
+    8,
+    18,
+    13,
+    3,
+    11,
+    15,
+    12,
+    7,
+    14,
+    1,
+    4,
+    2,
+    0,
+    17,
+    6
+   ],
+   "afterPairs": [
+    {
+     "actor": "stranger",
+     "cards": [
+      9,
+      2,
+      6
+     ]
+    },
+    {
+     "actor": "grandpa",
+     "cards": [
+      5,
+      8,
+      3,
+      12,
+      1,
+      0
+     ]
+    },
+    {
+     "actor": "player",
+     "cards": [
+      10,
+      11,
+      7,
+      4
+     ]
+    }
+   ],
+   "needRedeal": false
+  },
+  {
+   "deck": [
+    0,
+    16,
+    1,
+    17,
+    6,
+    14,
+    5,
+    12,
+    2,
+    4,
+    10,
+    15,
+    13,
+    18,
+    8,
+    9,
+    11,
+    7,
+    3
+   ],
+   "afterPairs": [
+    {
+     "actor": "stranger",
+     "cards": [
+      0,
+      17,
+      5,
+      13,
+      9
+     ]
+    },
+    {
+     "actor": "grandpa",
+     "cards": [
+      16,
+      6,
+      10,
+      18
+     ]
+    },
+    {
+     "actor": "player",
+     "cards": [
+      14,
+      15
+     ]
+    }
+   ],
+   "needRedeal": true
+  }
+ ],
+ "cardCases": [
+  {
+   "name": "normal_player_loses",
+   "hands": [
+    {
+     "actor": "stranger",
+     "cards": [
+      1,
+      3
+     ]
+    },
+    {
+     "actor": "grandpa",
+     "cards": [
+      2,
+      5
+     ]
+    },
+    {
+     "actor": "player",
+     "cards": [
+      0,
+      4,
+      6
+     ]
+    }
+   ],
+   "drawCards": [
+    2,
+    6,
+    3
+   ],
+   "leaveAfterDraws": -1,
+   "expectedDraws": [
+    {
+     "drawer": "stranger",
+     "target": "grandpa",
+     "card": 2,
+     "matched": true
+    },
+    {
+     "drawer": "grandpa",
+     "target": "player",
+     "card": 6,
+     "matched": true
+    },
+    {
+     "drawer": "player",
+     "target": "stranger",
+     "card": 3,
+     "matched": true
+    }
+   ],
+   "expectedLoser": "player",
+   "ghostRevealed": true
+  },
+  {
+   "name": "ghost_never_moves_stranger_loses",
+   "hands": [
+    {
+     "actor": "stranger",
+     "cards": [
+      0,
+      1
+     ]
+    },
+    {
+     "actor": "grandpa",
+     "cards": [
+      2,
+      3
+     ]
+    },
+    {
+     "actor": "player",
+     "cards": [
+      4
+     ]
+    }
+   ],
+   "drawCards": [
+    2,
+    4
+   ],
+   "leaveAfterDraws": -1,
+   "expectedDraws": [
+    {
+     "drawer": "stranger",
+     "target": "grandpa",
+     "card": 2,
+     "matched": true
+    },
+    {
+     "drawer": "grandpa",
+     "target": "player",
+     "card": 4,
+     "matched": true
+    }
+   ],
+   "expectedLoser": "stranger",
+   "ghostRevealed": true
+  },
+  {
+   "name": "skip_empty_drawer",
+   "hands": [
+    {
+     "actor": "stranger",
+     "cards": [
+      1,
+      3
+     ]
+    },
+    {
+     "actor": "grandpa",
+     "cards": [
+      2
+     ]
+    },
+    {
+     "actor": "player",
+     "cards": [
+      0,
+      4
+     ]
+    }
+   ],
+   "drawCards": [
+    2,
+    3
+   ],
+   "leaveAfterDraws": -1,
+   "expectedDraws": [
+    {
+     "drawer": "stranger",
+     "target": "grandpa",
+     "card": 2,
+     "matched": true
+    },
+    {
+     "drawer": "player",
+     "target": "stranger",
+     "card": 3,
+     "matched": true
+    }
+   ],
+   "expectedLoser": "player",
+   "ghostRevealed": true
+  },
+  {
+   "name": "skip_empty_target_ghost_back_and_forth",
+   "hands": [
+    {
+     "actor": "stranger",
+     "cards": [
+      1
+     ]
+    },
+    {
+     "actor": "grandpa",
+     "cards": [
+      0,
+      2
+     ]
+    },
+    {
+     "actor": "player",
+     "cards": []
+    }
+   ],
+   "drawCards": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "leaveAfterDraws": -1,
+   "expectedDraws": [
+    {
+     "drawer": "stranger",
+     "target": "grandpa",
+     "card": 0,
+     "matched": false
+    },
+    {
+     "drawer": "grandpa",
+     "target": "stranger",
+     "card": 0,
+     "matched": false
+    },
+    {
+     "drawer": "stranger",
+     "target": "grandpa",
+     "card": 0,
+     "matched": false
+    },
+    {
+     "drawer": "grandpa",
+     "target": "stranger",
+     "card": 1,
+     "matched": true
+    }
+   ],
+   "expectedLoser": "stranger",
+   "ghostRevealed": true
+  },
+  {
+   "name": "leave_mid_game",
+   "hands": [
+    {
+     "actor": "stranger",
+     "cards": [
+      1,
+      3
+     ]
+    },
+    {
+     "actor": "grandpa",
+     "cards": [
+      2,
+      5
+     ]
+    },
+    {
+     "actor": "player",
+     "cards": [
+      0,
+      4,
+      6
+     ]
+    }
+   ],
+   "drawCards": [
+    2
+   ],
+   "leaveAfterDraws": 1,
+   "expectedDraws": [
+    {
+     "drawer": "stranger",
+     "target": "grandpa",
+     "card": 2,
+     "matched": true
+    }
+   ],
+   "expectedLoser": "",
+   "ghostRevealed": false
+  },
+  {
+   "name": "leave_before_first_draw",
+   "hands": [
+    {
+     "actor": "stranger",
+     "cards": [
+      1,
+      3
+     ]
+    },
+    {
+     "actor": "grandpa",
+     "cards": [
+      2,
+      5
+     ]
+    },
+    {
+     "actor": "player",
+     "cards": [
+      0,
+      4,
+      6
+     ]
+    }
+   ],
+   "drawCards": [],
+   "leaveAfterDraws": 0,
+   "expectedDraws": [],
+   "expectedLoser": "",
+   "ghostRevealed": false
+  }
+ ],
+ "rhythmCases": [
+  {
+   "name": "none",
+   "presses": [
+    {
+     "times": []
+    },
+    {
+     "times": []
+    },
+    {
+     "times": []
+    },
+    {
+     "times": []
+    },
+    {
+     "times": []
+    }
+   ],
+   "expected": {
+    "rounds": [
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 0,
+      "targets": 2
+     },
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 0,
+      "targets": 2
+     },
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 0,
+      "targets": 2
+     },
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 0,
+      "targets": 2
+     },
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 0,
+      "targets": 2
+     }
+    ],
+    "aroma": 0.4,
+    "cooked": true
+   }
+  },
+  {
+   "name": "perfect",
+   "presses": [
+    {
+     "times": [
+      0.0,
+      1.5
+     ]
+    },
+    {
+     "times": [
+      0.0,
+      1.5
+     ]
+    },
+    {
+     "times": [
+      0.0,
+      0.75,
+      1.5
+     ]
+    },
+    {
+     "times": [
+      0.0,
+      1.5,
+      2.25
+     ]
+    },
+    {
+     "times": [
+      0.0,
+      0.75,
+      2.25
+     ]
+    }
+   ],
+   "expected": {
+    "rounds": [
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 2,
+      "targets": 2
+     },
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 2,
+      "targets": 2
+     },
+     {
+      "beats": [
+       0,
+       1,
+       2
+      ],
+      "hits": 3,
+      "targets": 3
+     },
+     {
+      "beats": [
+       0,
+       2,
+       3
+      ],
+      "hits": 3,
+      "targets": 3
+     },
+     {
+      "beats": [
+       0,
+       1,
+       3
+      ],
+      "hits": 3,
+      "targets": 3
+     }
+    ],
+    "aroma": 1.0,
+    "cooked": true
+   }
+  },
+  {
+   "name": "edge_inside_0.20",
+   "presses": [
+    {
+     "times": [
+      0.2,
+      1.7
+     ]
+    },
+    {
+     "times": [
+      0.2,
+      1.7
+     ]
+    },
+    {
+     "times": [
+      0.2,
+      0.95,
+      1.7
+     ]
+    },
+    {
+     "times": [
+      0.2,
+      1.7,
+      2.45
+     ]
+    },
+    {
+     "times": [
+      0.2,
+      0.95,
+      2.45
+     ]
+    }
+   ],
+   "expected": {
+    "rounds": [
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 2,
+      "targets": 2
+     },
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 2,
+      "targets": 2
+     },
+     {
+      "beats": [
+       0,
+       1,
+       2
+      ],
+      "hits": 3,
+      "targets": 3
+     },
+     {
+      "beats": [
+       0,
+       2,
+       3
+      ],
+      "hits": 3,
+      "targets": 3
+     },
+     {
+      "beats": [
+       0,
+       1,
+       3
+      ],
+      "hits": 3,
+      "targets": 3
+     }
+    ],
+    "aroma": 1.0,
+    "cooked": true
+   }
+  },
+  {
+   "name": "edge_outside_0.21",
+   "presses": [
+    {
+     "times": [
+      0.21,
+      1.71
+     ]
+    },
+    {
+     "times": [
+      0.21,
+      1.71
+     ]
+    },
+    {
+     "times": [
+      0.21,
+      0.96,
+      1.71
+     ]
+    },
+    {
+     "times": [
+      0.21,
+      1.71,
+      2.46
+     ]
+    },
+    {
+     "times": [
+      0.21,
+      0.96,
+      2.46
+     ]
+    }
+   ],
+   "expected": {
+    "rounds": [
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 0,
+      "targets": 2
+     },
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 0,
+      "targets": 2
+     },
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 0,
+      "targets": 2
+     },
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 0,
+      "targets": 2
+     },
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 0,
+      "targets": 2
+     }
+    ],
+    "aroma": 0.4,
+    "cooked": true
+   }
+  },
+  {
+   "name": "early_0.20",
+   "presses": [
+    {
+     "times": [
+      -0.2,
+      1.3
+     ]
+    },
+    {
+     "times": [
+      -0.2,
+      1.3
+     ]
+    },
+    {
+     "times": [
+      -0.2,
+      0.55,
+      1.3
+     ]
+    },
+    {
+     "times": [
+      -0.2,
+      1.3,
+      2.05
+     ]
+    },
+    {
+     "times": [
+      -0.2,
+      0.55,
+      2.05
+     ]
+    }
+   ],
+   "expected": {
+    "rounds": [
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 2,
+      "targets": 2
+     },
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 2,
+      "targets": 2
+     },
+     {
+      "beats": [
+       0,
+       1,
+       2
+      ],
+      "hits": 3,
+      "targets": 3
+     },
+     {
+      "beats": [
+       0,
+       2,
+       3
+      ],
+      "hits": 3,
+      "targets": 3
+     },
+     {
+      "beats": [
+       0,
+       1,
+       3
+      ],
+      "hits": 3,
+      "targets": 3
+     }
+    ],
+    "aroma": 1.0,
+    "cooked": true
+   }
+  },
+  {
+   "name": "mash_every_0.1",
+   "presses": [
+    {
+     "times": [
+      0.0,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      1.0,
+      1.1,
+      1.2,
+      1.3,
+      1.4,
+      1.5,
+      1.6,
+      1.7,
+      1.8,
+      1.9,
+      2.0,
+      2.1,
+      2.2,
+      2.3,
+      2.4,
+      2.5,
+      2.6,
+      2.7,
+      2.8,
+      2.9
+     ]
+    },
+    {
+     "times": [
+      0.0,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      1.0,
+      1.1,
+      1.2,
+      1.3,
+      1.4,
+      1.5,
+      1.6,
+      1.7,
+      1.8,
+      1.9,
+      2.0,
+      2.1,
+      2.2,
+      2.3,
+      2.4,
+      2.5,
+      2.6,
+      2.7,
+      2.8,
+      2.9
+     ]
+    },
+    {
+     "times": [
+      0.0,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      1.0,
+      1.1,
+      1.2,
+      1.3,
+      1.4,
+      1.5,
+      1.6,
+      1.7,
+      1.8,
+      1.9,
+      2.0,
+      2.1,
+      2.2,
+      2.3,
+      2.4,
+      2.5,
+      2.6,
+      2.7,
+      2.8,
+      2.9
+     ]
+    },
+    {
+     "times": [
+      0.0,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      1.0,
+      1.1,
+      1.2,
+      1.3,
+      1.4,
+      1.5,
+      1.6,
+      1.7,
+      1.8,
+      1.9,
+      2.0,
+      2.1,
+      2.2,
+      2.3,
+      2.4,
+      2.5,
+      2.6,
+      2.7,
+      2.8,
+      2.9
+     ]
+    },
+    {
+     "times": [
+      0.0,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      1.0,
+      1.1,
+      1.2,
+      1.3,
+      1.4,
+      1.5,
+      1.6,
+      1.7,
+      1.8,
+      1.9,
+      2.0,
+      2.1,
+      2.2,
+      2.3,
+      2.4,
+      2.5,
+      2.6,
+      2.7,
+      2.8,
+      2.9
+     ]
+    }
+   ],
+   "expected": {
+    "rounds": [
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 2,
+      "targets": 2
+     },
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 2,
+      "targets": 2
+     },
+     {
+      "beats": [
+       0,
+       1,
+       2
+      ],
+      "hits": 3,
+      "targets": 3
+     },
+     {
+      "beats": [
+       0,
+       2,
+       3
+      ],
+      "hits": 3,
+      "targets": 3
+     },
+     {
+      "beats": [
+       0,
+       1,
+       3
+      ],
+      "hits": 3,
+      "targets": 3
+     }
+    ],
+    "aroma": 1.0,
+    "cooked": true
+   }
+  },
+  {
+   "name": "zero_then_recover",
+   "presses": [
+    {
+     "times": []
+    },
+    {
+     "times": []
+    },
+    {
+     "times": [
+      0,
+      1.5
+     ]
+    },
+    {
+     "times": [
+      0.0,
+      1.5,
+      2.25
+     ]
+    },
+    {
+     "times": [
+      0.0,
+      0.75,
+      2.25
+     ]
+    }
+   ],
+   "expected": {
+    "rounds": [
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 0,
+      "targets": 2
+     },
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 0,
+      "targets": 2
+     },
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 2,
+      "targets": 2
+     },
+     {
+      "beats": [
+       0,
+       2,
+       3
+      ],
+      "hits": 3,
+      "targets": 3
+     },
+     {
+      "beats": [
+       0,
+       1,
+       3
+      ],
+      "hits": 3,
+      "targets": 3
+     }
+    ],
+    "aroma": 0.8,
+    "cooked": true
+   }
+  },
+  {
+   "name": "double_press_counts_once",
+   "presses": [
+    {
+     "times": [
+      0,
+      0.05
+     ]
+    },
+    {
+     "times": []
+    },
+    {
+     "times": []
+    },
+    {
+     "times": []
+    },
+    {
+     "times": []
+    }
+   ],
+   "expected": {
+    "rounds": [
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 1,
+      "targets": 2
+     },
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 0,
+      "targets": 2
+     },
+     {
+      "beats": [
+       0,
+       1,
+       2
+      ],
+      "hits": 0,
+      "targets": 3
+     },
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 0,
+      "targets": 2
+     },
+     {
+      "beats": [
+       0,
+       2
+      ],
+      "hits": 0,
+      "targets": 2
+     }
+    ],
+    "aroma": 0.4545,
+    "cooked": true
+   }
+  }
+ ]
+}

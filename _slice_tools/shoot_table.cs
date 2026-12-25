@@ -35,10 +35,11 @@ Action<string, string, Vector3> reach = (seat, side, local) => {
 };
 Action<string> pose = turn => {
     foreach (var seat in new[] { "stranger", "grandpa", "player" }) {
-        var p = sc["poses"][turn][seat]; joint(seat, "Body").localRotation = Quaternion.Euler((float)p["lean"], 0, 0);
+        var p = sc["poses"][turn][seat]; joint(seat, "Body").localRotation = Quaternion.Euler((float)p["lean"], 0, (float)(p["roll"] ?? 0f));
         var h = joint(seat, "Head"); h.rotation = Quaternion.LookRotation(v3(p["look"]) - (h.position + Vector3.up * 0.27f));
+        foreach (var side in new[] { "L", "R" }) if (p["hand" + side] != null) reach(seat, side, v3(p["hand" + side]));
         if (p["hold"] == null) continue;
-        string s1 = (string)p["holdHand"], s2 = s1 == "R" ? "L" : "R"; reach(seat, s1, v3(p["hold"])); reach(seat, s2, v3(p["rest"]));
+        string s1 = (string)p["holdHand"], s2 = s1 == "R" ? "L" : "R"; reach(seat, s1, v3(p["hold"])); if (p["rest"] != null) reach(seat, s2, v3(p["rest"]));
         joint(seat, "ArmLower_" + s1).GetComponent<Renderer>().sharedMaterial = M("CharacterHand"); joint(seat, "ArmLower_" + s2).GetComponent<Renderer>().sharedMaterial = M("Character");
     }
 };

@@ -46,14 +46,15 @@ mat("Character", toon, m => { m.SetFloat("_OutlineWidth", 2.5f); m.SetShaderPass
 mat("CharacterHand", toon, m => { m.SetFloat("_OutlineWidth", 2.5f); m.SetFloat("_HandY", -0.2f); m.SetShaderPassEnabled("SRPDefaultUnlit", true); m.SetShaderPassEnabled("UniversalForwardOnly", true); });
 mat("Prop", toon, m => { m.SetShaderPassEnabled("SRPDefaultUnlit", false); m.SetShaderPassEnabled("UniversalForwardOnly", false); });
 mat("Ground", lit, m => { m.SetColor("_BaseColor", ground); m.SetFloat("_Smoothness", 0f); });
-mat("Pot", lit, m => { m.SetColor("_BaseColor", new Color(0.36f, 0.35f, 0.36f)); m.SetFloat("_Smoothness", 0.25f); });
+mat("SeatStone", toon, m => { m.SetColor("_BaseColor", new Color(0.45f, 0.45f, 0.48f)); m.SetShaderPassEnabled("SRPDefaultUnlit", false); m.SetShaderPassEnabled("UniversalForwardOnly", false); });   // 壓暗，才不會和地面糊在一起
+mat("Pot", toon, m => { m.SetColor("_BaseColor", new Color(1.6f, 1.55f, 1.5f)); m.SetShaderPassEnabled("SRPDefaultUnlit", false); m.SetShaderPassEnabled("UniversalForwardOnly", false); });   // 底色調淺，暗處也認得出是鍋
 mat("PileCard", unlit, m => m.SetColor("_BaseColor", new Color(0.70f, 0.66f, 0.60f)));   // 牌的淺色邊
 mat("PileGap", unlit, m => m.SetColor("_BaseColor", new Color(0.27f, 0.25f, 0.25f)));     // 牌與牌之間的深色縫
 var backShader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Slice/Shaders/SliceCardBack.shader");
 if (ShaderUtil.ShaderHasError(backShader)) return "SHADER ERROR card back";
 mat("CardBack", backShader, m => {
     m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Slice/Textures/card_back.png"));
-    m.SetColor("_BaseColor", new Color(0.86f, 0.84f, 0.82f));
+    m.SetColor("_BaseColor", new Color(0.90f, 0.87f, 0.84f));
     m.shaderKeywords = new string[0]; m.renderQueue = -1;
 });
 AssetDatabase.SaveAssets();
@@ -74,16 +75,16 @@ Func<string, string, Vector3, string, GameObject> model = (file, name, pos, m) =
 };
 model("Campfire", "Campfire", v3(sc["campfire"]), "Prop");
 
-// 三個座位先都用陌生人 ② 的坐姿替身；爺爺 ④、玩家 ③ 還沒交件
+// 陌生人 ②、爺爺 ④、玩家 ③ v3（都是切片替身，不是角色定稿）
 foreach (var s in new[] { "player", "stranger", "grandpa" }) {
     var p = v3(sc["seats"][s]["pos"]); var look = v3(sc["seats"][s]["lookAt"]) - p; look.y = 0;
-    model("Stranger_Sit", "Seat_" + s, p, "Character").transform.rotation = Quaternion.LookRotation(look);
+    model((string)sc["seats"][s]["model"], "Seat_" + s, p, "Character").transform.rotation = Quaternion.LookRotation(look);
+    var under = sc["seats"][s]["under"]; if (under == null) continue;   // 坐墊／石頭往下埋一點，腳才不會浮
+    model((string)under["model"], "Under_" + s, p + Vector3.up * (float)under["y"], (string)under["mat"]).transform.rotation = Quaternion.LookRotation(look);
 }
 
-// 鍋（方塊圓柱代替）
-var pot = new GameObject("Pot"); pot.transform.position = v3(sc["pot"]);
-var body = prim(PrimitiveType.Cylinder, "PotBody", "Pot", pot.transform); body.transform.localScale = new Vector3(0.42f, 0.11f, 0.42f); body.transform.localPosition = new Vector3(0, 0.13f, 0);
-foreach (var x in new[] { -0.25f, 0.25f }) { var h = prim(PrimitiveType.Cube, "PotEar", "Pot", pot.transform); h.transform.localScale = new Vector3(0.1f, 0.03f, 0.1f); h.transform.localPosition = new Vector3(x, 0.19f, 0); }
+var pot = model("Pot", "Pot", v3(sc["pot"]), "Prop"); pot.transform.rotation = Quaternion.Euler(0, (float)sc["potYawDeg"], 0);
+paint(pot.GetComponentsInChildren<Transform>().First(t => t.name == "PotBody").gameObject, "Pot");
 
 // 收走的成對牌（牌堆）
 var pile = new GameObject("CardPile"); pile.transform.position = v3(sc["pile"]);

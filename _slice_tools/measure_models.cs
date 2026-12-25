@@ -18,7 +18,7 @@ Func<Vector2, Vector3> oct = uv => {
     return n.normalized;
 };
 
-foreach (var name in new[] { "Campfire", "Stranger_Sit", "Stranger_Stand" }) {
+foreach (var name in AssetDatabase.FindAssets("t:Model", new[] { "Assets/_Slice/Models" }).Select(g => System.IO.Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(g))).OrderBy(n => n)) {
     var src = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Slice/Models/" + name + ".fbx");
     var go = UnityEngine.Object.Instantiate(src, Vector3.zero, Quaternion.identity);
     go.hideFlags = HideFlags.HideAndDontSave;

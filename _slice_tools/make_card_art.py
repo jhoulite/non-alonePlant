@@ -175,13 +175,13 @@ def cards():
     w, h, r = 512, 768, 44
     rounded(w, h, r, CREAM, (0x8C, 0x82, 0x74), 7).save(os.path.join(OUT, "card_face.png"))
     rounded(w, h, r, INK, (0x8C, 0x82, 0x74), 7).save(os.path.join(OUT, "card_face_joker.png"))
-    back = rounded(w, h, r, (0xD8, 0xCF, 0xC0), (0x6E, 0x66, 0x5C), 7)
-    inner = rounded(w - 76, h - 76, 26, (0x5B, 0x5F, 0x66))
+    back = rounded(w, h, r, (0xEE, 0xE6, 0xD7), (0x6E, 0x66, 0x5C), 5)   # 一圈淺色邊，暗處也認得出是牌
+    inner = rounded(w - 92, h - 92, 26, (0x5B, 0x5F, 0x66))
     d = ImageDraw.Draw(inner)
     for y in range(0, h, 58):
         d.line([(0, y), (w, y)], fill=(0x72, 0x77, 0x7F, 255), width=9)
-    mask = rounded(w - 76, h - 76, 26, (255, 255, 255)).split()[3]
-    back.paste(inner.convert("RGB"), (38, 38), mask)
+    mask = rounded(w - 92, h - 92, 26, (255, 255, 255)).split()[3]
+    back.paste(inner.convert("RGB"), (46, 46), mask)
     back.save(os.path.join(OUT, "card_back.png"))
     m = Mask(); m.ell(50, 50, 49); m.save("button_disc", (255, 255, 255))
 
@@ -194,6 +194,14 @@ smoke().save("face_joker", CREAM)
 for n, f in (("leave", b_leave), ("settings", b_settings), ("gesture", b_gesture), ("main_draw", b_draw)):
     f().save("btn_" + n, CREAM)
 cards()
+
+# 給 3D 牌用的整張牌面：corner＝手牌（單一角落圖案）、large＝成對與翻牌時的正中大圖
+for n in [x for x, _ in faces] + ["joker"]:
+    icon = Image.open(os.path.join(OUT, "face_" + n + ".png")); u = 512 / 14.7
+    for kind, size, cx, cy in (("corner", 8, 5.2, 5.5), ("large", 10, 7.35, 11)):
+        im = Image.open(os.path.join(OUT, "card_face_joker.png" if n == "joker" else "card_face.png")).copy(); s = round(size * u)
+        im.alpha_composite(icon.resize((s, s), Image.LANCZOS), (round(cx * u - s / 2), round(cy * u - s / 2)))
+        im.save(os.path.join(OUT, "card_%s_%s.png" % (kind, n)))
 
 # 自己檢查用的拼版（放暫存區，不進專案）
 if len(sys.argv) > 1:

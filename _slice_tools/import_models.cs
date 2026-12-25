@@ -5,7 +5,7 @@ using System.Text;
 using UnityEngine;
 using UnityEditor;
 
-// 匯入第一批 FBX（營火＋陌生人）並驗證模型組要的四項。
+// 匯入 _交件/模型/ 的 FBX 並列出部件、頂點色、UV1。
 // 來源：_交件/模型/   目的：Assets/_Slice/Models/
 
 string projRoot = Directory.GetParent(Application.dataPath).FullName;
@@ -14,7 +14,8 @@ string dstRel = "Assets/_Slice/Models";
 string dstAbs = Path.Combine(projRoot, "Assets", "_Slice", "Models");
 Directory.CreateDirectory(dstAbs);
 
-string[] fbxNames = { "Campfire.fbx", "Stranger_Sit.fbx", "Stranger_Stand.fbx" };
+// 只匯入 Assets 裡還沒有、或交件比較新的檔
+string[] fbxNames = Directory.GetFiles(srcDir, "*.fbx").Select(Path.GetFileName).Where(n => { var d = Path.Combine(dstAbs, n); return !File.Exists(d) || File.GetLastWriteTimeUtc(Path.Combine(srcDir, n)) > File.GetLastWriteTimeUtc(d); }).OrderBy(n => n).ToArray();
 var sb = new StringBuilder();
 
 // 八面體解碼（port 自讀我的 HLSL）
