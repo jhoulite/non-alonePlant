@@ -3,7 +3,8 @@
     "source": "UIUX之王（介面體驗組）→ 技術，2026-12-25",
     "status": "切片測試值，未實測（placeholder，非最終設計）",
     "units": "H=畫面高的%、W=畫面寬的%；位置皆為中心點、自左上角算；大小一律以 H 表示，換比例時按鈕不變形",
-    "purpose": "灰盒版面的單一真相來源；SceneBootstrap 依此建場景與截圖"
+    "purpose": "灰盒版面的單一真相來源；SceneBootstrap 依此建場景與截圖",
+    "round2": "UIUX 2026-12-25 檢查第一輪截圖後的修改已併入（手牌單一圖案、牌扇收合／展開、主按鈕隱藏規則、四個圖案重畫）"
   },
   "buttons": {
     "diameterSameBothAspects": true,
@@ -61,7 +62,7 @@
           91.8,
           88
         ],
-        "icon": "當下要做的事；無事可做時隱藏"
+        "icon": "平常隱藏；輪到玩家且選中的牌抬起時才出現，按下＝抽那張"
       }
     },
     "wheel": {
@@ -114,12 +115,12 @@
       "fewerThan7": "間距不變，整排往中間收"
     },
     "faceIcon": {
-      "cornerSizeH": 7,
-      "cornerMarginH": 1.2,
-      "approxPx_at720p": 50,
-      "centerIconH": 10,
-      "centerIconCenterFromTopH": 14.2,
-      "centerIconNote": "放正中央（11H）會和左上角 7H 圖案重疊，灰盒先下移到 14.2H，待 UIUX 決定"
+      "sizeH": 8,
+      "centerFromLeftH": 5.2,
+      "centerFromTopH": 5.5,
+      "note": "手牌只放這一個圖案，下方留白",
+      "largeSizeH": 10,
+      "largeNote": "只在湊成對亮出來、最後翻牌時用，放牌正中央，那時不放角落圖案"
     }
   },
   "safeArea": {
@@ -150,21 +151,21 @@
     "style": "全部實心剪影，每個最多兩處留白",
     "back": "10 張牌背完全相同",
     "faces": {
-      "1_tomato": "正圓，頂上短短的星形蒂",
+      "1_tomato": "正圓，頂上幾片往外垂的短葉",
       "2_chili": "斜放的細長彎鉤，一端尖",
       "3_pot": "寬扁梯形，兩側小耳朵",
-      "4_firewood": "兩根粗木交叉成 X，端面留白圈",
+      "4_firewood": "三根圓木的端面疊成品字形，每個端面一圈白環（三處留白，例外）",
       "5_spoon": "直立，橢圓頭加細長柄",
       "6_fish": "橫放，梭形加三角尾，一個白點眼睛",
       "7_mushroom": "半圓傘加短柄，傘上不要斑點",
       "8_tent": "等腰三角形，中間一道開口留白",
-      "9_blanket": "正方形，兩道斜的白條，下緣短流蘇"
+      "9_blanket": "正方形，兩道橫的白條，上下短流蘇"
     },
-    "joker": "黑白反過來：黑底、米白圖案；一縷熄火後的煙，下粗上細、彎一次、中間有一個空洞；沒有臉/眼/嘴/手，不寫字",
+    "joker": "黑白反過來：黑底、米白圖案；一條粗細大致相同的細煙，S 形彎兩次，頂端捲成開口的圈，從一小截橫放的熄滅木柴升起；沒有臉/眼/嘴/手，不寫字",
     "forbidden": "不用撲克花色、數字、表情符號；對手只畫牌背；花樣不放進場景物件（免得露出鬼在哪）"
   },
   "screenshots": {
-    "outDir": "_交件/截圖",
+    "outDir": "_交件/截圖/第2輪",
     "sets": [
       {
         "aspect": "16:9",
@@ -186,7 +187,8 @@
     ],
     "playerHandShot": "玩家手牌 7 張，鬼放中間，番茄與毯子放兩端",
     "extraShot": "10 種牌面排成一列（另出一張）",
-    "note": "此集合涵蓋並超出會議室原本交代的兩張（16:9 與 19.5:9 正常）；為 UIUX 把關加出 1280×720、灰階、十張排列"
+    "note": "此集合涵蓋並超出會議室原本交代的兩張（16:9 與 19.5:9 正常）；為 UIUX 把關加出 1280×720、灰階、十張排列",
+    "round2": "清單見 _slice_tools/shots.json：玩家回合 8 張（三個尺寸，1280x720 另加灰階）、陌生人回合 1920x1080、牌面總覽兩排"
   },
   "scene": {
     "note": "公尺；+Z 往畫面深處。鏡頭角度沿用作者看過的營火測試（2026-12-22：Blender 機位 1.2,-9,6.2，62mm），推近只改 frameHeightM",
@@ -194,19 +196,19 @@
       "elevationDeg": 31,
       "azimuthDeg": 7.6,
       "verticalFovDeg": 18.6,
-      "frameHeightM": 3.2,
+      "frameHeightM": 3.4,
       "target": [
         0,
         0,
-        0
+        -0.1
       ]
     },
     "seats": {
       "player": {
         "pos": [
-          0.3,
+          0.72,
           0,
-          -2.14
+          -2.2
         ],
         "lookAt": [
           0,
@@ -216,9 +218,9 @@
       },
       "stranger": {
         "pos": [
-          -1.5,
+          -1.75,
           0,
-          0.25
+          0.05
         ],
         "lookAt": [
           0.1,
@@ -228,9 +230,9 @@
       },
       "grandpa": {
         "pos": [
-          1.5,
+          1.7,
           0,
-          0.25
+          0.2
         ],
         "lookAt": [
           -0.1,
@@ -245,43 +247,15 @@
       0
     ],
     "pot": [
-      0.55,
+      0.42,
       0,
-      0.95
+      1.0
     ],
     "pile": [
-      0.62,
+      -0.25,
       0,
-      -0.85
+      -1.0
     ],
-    "strangerFan": {
-      "count": 8,
-      "exposeH": 5.2,
-      "cardWidthH": 7.3,
-      "cardHeightH": 10.95,
-      "perCardDeg": 1.5,
-      "forward": 0.0,
-      "up": 0.35,
-      "towardCameraM": 1.6,
-      "screenOffsetH": [
-        2.0,
-        15.5
-      ]
-    },
-    "grandpaFan": {
-      "count": 6,
-      "exposeH": 1.4,
-      "cardWidthH": 4.0,
-      "cardHeightH": 6.0,
-      "perCardDeg": 5,
-      "forward": 0.6,
-      "up": 0.3,
-      "towardCameraM": 0.5,
-      "screenOffsetH": [
-        0,
-        2.0
-      ]
-    },
     "light": {
       "note": "夜晚段；顏色照作者認可的線性值，強度用眼睛對、未定稿",
       "fire": {
@@ -308,6 +282,127 @@
         0.075,
         0.17
       ]
+    },
+    "pileYawDeg": 20,
+    "fans": {
+      "note": "perCardDeg＝每張轉幾度；exposeBottomH＝牌底露出的寬度（最窄處）；handUpH＝手在牌底往上多少；liftH＝選中的牌抬起多少",
+      "open": {
+        "exposeBottomH": 5.05,
+        "cardWidthH": 7.3,
+        "cardHeightH": 10.95,
+        "perCardDeg": 6,
+        "handUpH": 2.0,
+        "liftH": 3,
+        "towardCameraM": 1.6
+      },
+      "closed": {
+        "exposeBottomH": 1.2,
+        "cardWidthH": 4.0,
+        "cardHeightH": 6.0,
+        "perCardDeg": 6,
+        "handUpH": 1.5,
+        "liftH": 0,
+        "towardCameraM": 0.6
+      }
+    },
+    "poses": {
+      "note": "lean＝身體前傾度數；look＝臉朝向的世界座標；holdHand／hold＝拿牌的手與位置，rest＝另一隻手（座位座標，公尺）",
+      "player": {
+        "stranger": {
+          "lean": 13,
+          "look": [
+            0.3,
+            0.75,
+            -1.3
+          ],
+          "holdHand": "R",
+          "hold": [
+            0.1,
+            0.24,
+            0.46
+          ],
+          "rest": [
+            -0.16,
+            0.24,
+            0.36
+          ]
+        },
+        "grandpa": {
+          "lean": 12,
+          "look": [
+            -0.3,
+            0.6,
+            -1.3
+          ],
+          "holdHand": "L",
+          "hold": [
+            -0.1,
+            0.3,
+            0.46
+          ],
+          "rest": [
+            0.16,
+            0.24,
+            0.36
+          ]
+        },
+        "player": {
+          "lean": 14,
+          "look": [
+            -1.4,
+            0.5,
+            0.1
+          ]
+        }
+      },
+      "stranger": {
+        "stranger": {
+          "lean": 32,
+          "look": [
+            0.9,
+            0.55,
+            -0.7
+          ],
+          "holdHand": "R",
+          "hold": [
+            0.14,
+            0.26,
+            0.5
+          ],
+          "rest": [
+            -0.1,
+            0.34,
+            0.58
+          ]
+        },
+        "grandpa": {
+          "lean": 8,
+          "look": [
+            -1.5,
+            0.85,
+            -0.9
+          ],
+          "holdHand": "L",
+          "hold": [
+            -0.1,
+            0.3,
+            0.46
+          ],
+          "rest": [
+            0.16,
+            0.24,
+            0.36
+          ]
+        },
+        "player": {
+          "lean": 8,
+          "look": [
+            -1.5,
+            0.8,
+            0.2
+          ]
+        }
+      }
     }
   }
 }

@@ -10,6 +10,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 
 // 建三人牌桌場景。數字全部讀 Assets/_Slice/greybox_layout.json 的 scene 段。
+// 這裡只放不會動的東西；姿勢與牌扇依「輪到誰」由 shoot_table.cs 擺。
 // 材質一律存成檔案，並在開新場景「之後」才載入：開新場景會清掉沒存檔的材質（先前整張洋紅的原因）。
 
 AssetDatabase.Refresh();
@@ -41,15 +42,19 @@ Action<string, Shader, Action<Material>> mat = (name, shader, set) => {
 };
 var lit = Shader.Find("Universal Render Pipeline/Lit"); var unlit = Shader.Find("Universal Render Pipeline/Unlit");
 Color ground; ColorUtility.TryParseHtmlString("#CFC6BA", out ground);
-mat("Character", toon, m => { m.SetFloat("_OutlineWidth", 2.5f); m.SetShaderPassEnabled("SRPDefaultUnlit", true); });
-mat("Prop", toon, m => m.SetShaderPassEnabled("SRPDefaultUnlit", false));
+mat("Character", toon, m => { m.SetFloat("_OutlineWidth", 2.5f); m.SetShaderPassEnabled("SRPDefaultUnlit", true); m.SetShaderPassEnabled("UniversalForwardOnly", false); });
+mat("CharacterHand", toon, m => { m.SetFloat("_OutlineWidth", 2.5f); m.SetFloat("_HandY", -0.2f); m.SetShaderPassEnabled("SRPDefaultUnlit", true); m.SetShaderPassEnabled("UniversalForwardOnly", true); });
+mat("Prop", toon, m => { m.SetShaderPassEnabled("SRPDefaultUnlit", false); m.SetShaderPassEnabled("UniversalForwardOnly", false); });
 mat("Ground", lit, m => { m.SetColor("_BaseColor", ground); m.SetFloat("_Smoothness", 0f); });
 mat("Pot", lit, m => { m.SetColor("_BaseColor", new Color(0.36f, 0.35f, 0.36f)); m.SetFloat("_Smoothness", 0.25f); });
-mat("PileCard", lit, m => { m.SetColor("_BaseColor", new Color(0.34f, 0.36f, 0.40f)); m.SetFloat("_Smoothness", 0f); });
-mat("CardBack", unlit, m => {
+mat("PileCard", unlit, m => m.SetColor("_BaseColor", new Color(0.70f, 0.66f, 0.60f)));   // 牌的淺色邊
+mat("PileGap", unlit, m => m.SetColor("_BaseColor", new Color(0.27f, 0.25f, 0.25f)));     // 牌與牌之間的深色縫
+var backShader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Slice/Shaders/SliceCardBack.shader");
+if (ShaderUtil.ShaderHasError(backShader)) return "SHADER ERROR card back";
+mat("CardBack", backShader, m => {
     m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Slice/Textures/card_back.png"));
     m.SetColor("_BaseColor", new Color(0.86f, 0.84f, 0.82f));
-    m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cutoff", 0.5f); m.EnableKeyword("_ALPHATEST_ON"); m.renderQueue = (int)RenderQueue.AlphaTest;
+    m.shaderKeywords = new string[0]; m.renderQueue = -1;
 });
 AssetDatabase.SaveAssets();
 
@@ -83,9 +88,13 @@ foreach (var x in new[] { -0.25f, 0.25f }) { var h = prim(PrimitiveType.Cube, "P
 // 收走的成對牌（牌堆）
 var pile = new GameObject("CardPile"); pile.transform.position = v3(sc["pile"]);
 for (int i = 0; i < 6; i++) {
-    var c = prim(PrimitiveType.Cube, "PileCard", "PileCard", pile.transform);
+    var c = prim(PrimitiveType.Cube, "PileCard", i % 2 == 0 ? "PileGap" : "PileCard", pile.transform);
     c.transform.localScale = new Vector3(0.2f, 0.012f, 0.3f); c.transform.localPosition = new Vector3(0.006f * (i % 3 - 1), 0.007f + i * 0.0125f, 0.005f * (i % 2));
-    c.transform.localRotation = Quaternion.Euler(0, 20 + 4 * ((i * 7) % 5 - 2), 0);
+    c.transform.localRotation = Quaternion.Euler(0, (float)sc["pileYawDeg"] + 4 * ((i * 7) % 5 - 2), 0);
+    if (i < 5) continue;
+    var q = prim(PrimitiveType.Quad, "PileTop", "CardBack", pile.transform); q.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;   // 最上面那張看得到牌背
+    q.transform.localScale = new Vector3(0.2f, 0.3f, 1); q.transform.localPosition = c.transform.localPosition + Vector3.up * 0.0075f;
+    q.transform.localRotation = c.transform.localRotation * Quaternion.Euler(90, 0, 0);
 }
 
 // 鏡頭：角度固定，只用 frameHeightM 推近
@@ -95,26 +104,6 @@ camGO.tag = "MainCamera"; cam.fieldOfView = fov; cam.nearClipPlane = 0.3f; cam.f
 cam.backgroundColor = linear(0.02f, 0.025f, 0.05f); cd.renderPostProcessing = false; cd.renderShadows = true;
 var rot = Quaternion.Euler(el, -az, 0); float dist = fh / (2f * Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad));
 camGO.transform.rotation = rot; camGO.transform.position = v3(cc["target"]) - rot * Vector3.forward * dist;
-
-// 牌扇：面向鏡頭的平面，大小用「畫面高的 %」換算成公尺
-Action<string, string> fan = (key, seat) => {
-    var f = sc[key]; var st = GameObject.Find("Seat_" + seat).transform;
-    var c0 = st.position + st.forward * (float)f["forward"] + Vector3.up * (float)f["up"];
-    // 沿視線往鏡頭移：畫面位置不變，但不會被身體擋住；再依畫面高的 % 微調位置
-    var toCam = (camGO.transform.position - c0).normalized; c0 += toCam * (float)f["towardCameraM"];
-    float depth = Vector3.Dot(c0 - camGO.transform.position, rot * Vector3.forward);
-    float mPerH = 2f * depth * Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) / 100f;
-    c0 += rot * new Vector3((float)f["screenOffsetH"][0] * mPerH, -(float)f["screenOffsetH"][1] * mPerH, 0);
-    int n = (int)f["count"]; var root = new GameObject("Fan_" + seat); root.transform.SetPositionAndRotation(c0, rot);
-    for (int i = 0; i < n; i++) {
-        float t = i - (n - 1) * 0.5f, a = (float)f["perCardDeg"];
-        var q = prim(PrimitiveType.Quad, "Back", "CardBack", root.transform); q.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-        q.transform.localScale = new Vector3((float)f["cardWidthH"] * mPerH, (float)f["cardHeightH"] * mPerH, 1);
-        q.transform.localPosition = new Vector3(t * (float)f["exposeH"] * mPerH, -t * t * (float)f["exposeH"] * mPerH * a * Mathf.Deg2Rad * 0.5f, -0.006f * i);
-        q.transform.localRotation = Quaternion.Euler(0, 0, -t * a);
-    }
-};
-fan("strangerFan", "stranger"); fan("grandpaFan", "grandpa");
 
 // 光線：作者認可的夜晚段，背光處稍微提亮（強度用眼睛對，未定稿）
 var L = sc["light"]; Func<JToken, Color> lin = t => linear((float)t[0], (float)t[1], (float)t[2]);

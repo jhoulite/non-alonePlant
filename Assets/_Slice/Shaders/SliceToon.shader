@@ -9,6 +9,7 @@ Shader "Slice/Toon"
         _StepSoftness ("Toon step softness", Range(0.02, 1)) = 0.35
         _OutlineWidth ("Outline width (px at 1080p)", Float) = 2.5
         _OutlineColor ("Outline color", Color) = (0.05,0.045,0.06,1)
+        _HandY ("Hand starts below (object Y)", Float) = -0.2
     }
     SubShader
     {
@@ -22,6 +23,7 @@ Shader "Slice/Toon"
             float _Emission;
             float _StepSoftness;
             float _OutlineWidth;
+            float _HandY;
         CBUFFER_END
         ENDHLSL
 
@@ -124,6 +126,25 @@ Shader "Slice/Toon"
                 return o;
             }
             half4 frag () : SV_Target { return _OutlineColor; }
+            ENDHLSL
+        }
+
+        // 拿牌的手：只寫 stencil，不畫顏色；牌背遇到它就讓開。只有手的材質會打開這個 pass
+        Pass
+        {
+            Name "HandStencil"
+            Tags { "LightMode"="UniversalForwardOnly" }
+            ColorMask 0 ZWrite Off Cull Off Offset -1, -1
+            Stencil { Ref 1 Comp Always Pass Replace }
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            struct Varyings { float4 positionCS : SV_POSITION; float y : TEXCOORD0; };
+            Varyings vert (float4 p : POSITION)
+            {
+                Varyings o; o.positionCS = TransformObjectToHClip(p.xyz); o.y = p.y; return o;
+            }
+            half4 frag (Varyings i) : SV_Target { clip(_HandY - i.y); return 0; }
             ENDHLSL
         }
 

@@ -62,8 +62,14 @@ class Mask:
 
 
 def tomato():
-    m = Mask(); m.ell(50, 56, 39)
-    m.star(50, 22, 24, 11, v=0); m.star(50, 20, 18, 7.5)
+    # 蒂：五片往外垂的短葉，外圍留一圈白，不做成星形
+    m = Mask(); m.ell(50, 57, 38)
+    leaves = [((50, 21), (38, 13), (24, 17), (17, 32)), ((50, 21), (62, 13), (76, 17), (83, 32)),
+              ((50, 21), (43, 24), (37, 32), (36, 43)), ((50, 21), (57, 24), (63, 32), (64, 43))]
+    for grow, v in ((3.4, 0), (0, 255)):
+        for l in leaves:
+            m.taper(l, lambda t: 5.6 * (1 - t) ** 0.6 + 0.8 + grow, v=v)
+    m.line(50, 21, 53, 8, 6.5)
     return m
 
 def chili():
@@ -79,11 +85,10 @@ def pot():
     return m
 
 def firewood():
+    # 三根圓木的端面疊成品字形，每個端面一圈白環
     m = Mask()
-    for (x0, y0, x1, y1) in ((16, 82, 82, 20), (84, 82, 18, 20)):
-        m.line(x0, y0, x1, y1, 21)
-    for cx, cy in ((82, 20), (18, 20)):
-        m.ell(cx, cy, 12.5); m.ell(cx, cy, 8.2, v=0); m.ell(cx, cy, 4.6)
+    for cx, cy in ((50, 29), (27.5, 69), (72.5, 69)):
+        m.ell(cx, cy, 22); m.ell(cx, cy, 14.5, v=0); m.ell(cx, cy, 10)
     return m
 
 def spoon():
@@ -110,29 +115,25 @@ def tent():
     return m
 
 def blanket():
-    m = Mask()
-    m.rrect(14, 10, 86, 76, 2)
-    s = Mask()
-    s.line(22 - 20, 92, 22 + 52, -8, 8.5, cap=False); s.line(48 - 20, 92, 48 + 52, -8, 8.5, cap=False)
-    m.im = ImageChops.subtract(m.im, s.im); m.d = ImageDraw.Draw(m.im)
-    m.rrect(14, 70, 86, 77, 0)
+    # 兩道橫的白條，上下都有短流蘇
+    m = Mask(); m.rrect(12, 21, 88, 79, 1)
+    m.rrect(12, 34, 88, 41, 0, v=0); m.rrect(12, 59, 88, 66, 0, v=0)
     for i in range(7):
-        x = 14 + i * (72 - 6.6) / 6
-        m.rrect(x, 75, x + 6.6, 91, 1)
+        x = 12 + i * (76 - 6.4) / 6
+        m.rrect(x, 8, x + 6.4, 24, 1); m.rrect(x, 76, x + 6.4, 92, 1)
     return m
 
 def smoke():
-    # 空洞做成順著煙走的長縫；圓洞會被看成眼睛
-    curve = [(44, 82), (8, 54), (96, 46), (52, 4)]
-    m = Mask()
-    m.taper(curve, lambda t: 14 * (1 - t) ** 0.85 + 1.0 + 3.0 * math.exp(-((t - 0.45) / 0.2) ** 2))
-    def at(t):
-        u = 1 - t
-        return tuple(u**3 * curve[0][k] + 3*u*u*t * curve[1][k] + 3*u*t*t * curve[2][k] + t**3 * curve[3][k] for k in (0, 1))
-    for i in range(161):
-        t = 0.28 + 0.36 * i / 160
-        x, y = at(t)
-        m.ell(x, y, 3.6 * math.sin(math.pi * i / 160) ** 0.7 + 0.05, v=0)
+    # 粗細一致的細帶，S 形彎兩次，頂端捲成開口的圈；從一小截橫放的熄滅木柴升起
+    m = Mask(); r = 3.9
+    m.taper([(48, 80), (26, 68), (34, 58), (50, 53)], lambda t: r)
+    m.taper([(50, 53), (72, 46), (72, 34), (60, 27)], lambda t: r)
+    cx, cy, R = 50.0, 20.5, 11.8
+    for i in range(241):
+        a = math.radians(33 - 285 * i / 240)
+        m.ell(cx + R * math.cos(a), cy + R * math.sin(a), r)
+    m.rrect(20, 82, 80, 96, 6.5)
+    m.ell(73, 89, 4.2, 4.6, v=0)
     return m
 
 

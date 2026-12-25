@@ -20,6 +20,7 @@ Material:
   stringTagMap: {}
   disabledShaderPasses:
   - SRPDEFAULTUNLIT
+  - UniversalForwardOnly
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
@@ -27,6 +28,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Emission: 1.5
+    - _HandY: -0.2
     - _OutlineWidth: 2.5
     - _StepSoftness: 0.35
     m_Colors:
