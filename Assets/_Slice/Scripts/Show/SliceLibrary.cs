@@ -28,6 +28,12 @@ namespace Slice
     // 「減少動態」：鏡頭瞬切，東西不起伏，圖示和按鈕不彈跳；提示改成亮一圈
     public static class Motion { public static bool Reduce; }
 
+    // 畫面範圍：構圖以 16:9 確認過，介面支援到 19.5:9。比較方的螢幕上下留黑邊，更寬的左右留黑邊。
+    public static class Frame
+    {
+        public static Rect For(float w, float h) { float a = w / h, t = Mathf.Clamp(a, 16f / 9, 19.5f / 9); return Mathf.Abs(a - t) < 0.002f ? new Rect(0, 0, 1, 1) : a < t ? new Rect(0, (1 - a / t) / 2, 1, a / t) : new Rect((1 - t / a) / 2, 0, t / a, 1); }
+    }
+
     public static class SliceClock
     {
         public static double Now { get; private set; }

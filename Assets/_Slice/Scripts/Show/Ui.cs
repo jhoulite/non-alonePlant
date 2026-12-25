@@ -18,11 +18,12 @@ namespace Slice
         public static readonly string[] Gestures = { "nod", "point", "give", "ask", "bow", "smile" };
         public bool WheelOpen, PanelOpen; public int WheelHover = -1;
         public float Aspect => cam.aspect;
-        public RectTransform Root => root;
+        public RectTransform Root => root; readonly CanvasScaler scaler;
+        public void Fit(Rect r) { root.anchorMin = r.min; root.anchorMax = r.max; root.offsetMin = root.offsetMax = Vector2.zero; scaler.referenceResolution = new Vector2(1000, 100 * U / r.height); }      // 介面和鏡頭用同一個範圍
 
         public Ui(SliceLibrary lib, JObject layout, Camera cam)
         {
-            this.lib = lib; this.cam = cam; cfg = (JObject)layout["buttons"]; var g = new GameObject("UI", typeof(Canvas), typeof(CanvasScaler)); root = (RectTransform)g.transform; g.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay; var s = g.GetComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1000, 100 * U); s.matchWidthOrHeight = 1;
+            this.lib = lib; this.cam = cam; cfg = (JObject)layout["buttons"]; var g = new GameObject("UI", typeof(Canvas), typeof(CanvasScaler)); g.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay; var s = g.GetComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1000, 100 * U); s.matchWidthOrHeight = 1; scaler = s; root = (RectTransform)new GameObject("Frame", typeof(RectTransform), typeof(RectMask2D)).transform; root.SetParent(g.transform, false); Fit(new Rect(0, 0, 1, 1));
             worldLayer = new GameObject("WorldIcons", typeof(RectTransform)).GetComponent<RectTransform>(); worldLayer.SetParent(root, false); worldLayer.anchorMin = Vector2.zero; worldLayer.anchorMax = Vector2.one; worldLayer.sizeDelta = Vector2.zero;
             foreach (var kv in new[] { ("leave", "btn_leave"), ("settings", "btn_settings"), ("gesture", "btn_gesture"), ("main", "btn_main_draw") }) AddButton(kv.Item1, kv.Item2, (float)cfg["items"][kv.Item1]["diameterH"], Center(kv.Item1)); AddButton("skip", "btn_skip", 7, new Vector2(Center("settings").x, 21));      // UIUX 2026-12-25：放在設定鈕下方，離主按鈕遠
             wheel = Img(root, "Wheel", "dot", new Color(0.10f, 0.09f, 0.09f, 0.72f), 45, 45); At(wheel, WheelCenter); wheelHot = Img(wheel, "Hot", "dot", new Color(1, 0.86f, 0.62f, 0.26f), 14, 14).GetComponent<RawImage>(); wheelIcons = Gestures.Select((n, i) => { var r = Img(wheel, n, "g_" + n, Cream, 8, 8); r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f); r.anchoredPosition = WheelOffset(i) * U; return r.GetComponent<RawImage>(); }).ToArray(); wheelHot.rectTransform.anchorMin = wheelHot.rectTransform.anchorMax = new Vector2(0.5f, 0.5f); wheel.gameObject.SetActive(false);

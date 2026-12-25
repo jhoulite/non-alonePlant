@@ -13,6 +13,7 @@ namespace Slice
         public bool Action { get; private set; }                 // 空白鍵：主按鈕／敲鍋的捷徑
         public bool Cancel { get; private set; }                 // Esc
         public int GestureKey { get; private set; } = -1;        // 1–6：手勢捷徑
+        public Camera View;                                       // 有黑邊時，滑鼠位置要換算到畫面範圍裡
         public bool Scripted; Vector2 nextPos; bool nextHeld, nextCancel;
 
         public void Script(Vector2 pos, bool held, bool cancel = false) { nextPos = pos; nextHeld = held; nextCancel = cancel; }
@@ -22,7 +23,7 @@ namespace Slice
             if (Scripted) { Pos = nextPos; Held = nextHeld; Cancel = nextCancel; nextCancel = false; }
             else
             {
-                var m = Mouse.current; if (m != null) { var p = m.position.ReadValue(); Pos = new Vector2(p.x / Screen.width, p.y / Screen.height); Held = m.leftButton.isPressed; }
+                var m = Mouse.current; if (m != null) { var p = m.position.ReadValue(); Pos = View == null ? new Vector2(p.x / Screen.width, p.y / Screen.height) : (Vector2)View.ScreenToViewportPoint(p); Held = m.leftButton.isPressed; }
                 var k = Keyboard.current; if (k != null) { Action = k.spaceKey.wasPressedThisFrame; Cancel = k.escapeKey.wasPressedThisFrame; var d = new[] { k.digit1Key, k.digit2Key, k.digit3Key, k.digit4Key, k.digit5Key, k.digit6Key }; for (int i = 0; i < 6; i++) if (d[i].wasPressedThisFrame) GestureKey = i; }
             }
             Pressed = Held && !was; Released = !Held && was;

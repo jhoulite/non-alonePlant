@@ -23,7 +23,7 @@ namespace Slice
         void Awake()
         {
             Instance = this; Application.runInBackground = true; Application.targetFrameRate = 60; balance = Balance.Parse(library.balance.text); var fire = JsonConvert.DeserializeObject<FireConfig>(library.fire.text); power = new FirePower(fire, 7);
-            stage = new Stage(library, power); F = stage.Flow; sound = new SliceAudio(library, fire, power, stage.Campfire.position); ui = new Ui(library, stage.Layout, stage.Cam); hand = new PlayerHandView(ui, stage.Layout["playerHand"]);
+            stage = new Stage(library, power); F = stage.Flow; sound = new SliceAudio(library, fire, power, stage.Campfire.position); ui = new Ui(library, stage.Layout, stage.Cam); Input.View = stage.Cam; hand = new PlayerHandView(ui, stage.Layout["playerHand"]);
             ring = Stage.Quad("HoverRing", library.Mat("Soft")); ring.rotation = Quaternion.Euler(90, 0, 0); foreach (var p in stage.Cast.Values) p.Footstep = () => sound.Play("footstep"); Restart(Beat.Arrive, Environment.TickCount);
         }
 
@@ -41,6 +41,7 @@ namespace Slice
 
         void Update()
         {
+            var r = Frame.For(Screen.width, Screen.height); if (r != stage.Cam.rect) { stage.Rig.Fit(r); ui.Fit(r); }
             if (Hold) return; SliceClock.RealTime = Steps == 1; SliceClock.TickAudio(Time.unscaledDeltaTime); float step = Steps == 1 ? Mathf.Min(Time.unscaledDeltaTime, 0.1f) : 1f / 60;
             for (int i = 0; i < Steps && !Hold; i++) Step(step);
         }

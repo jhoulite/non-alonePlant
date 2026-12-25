@@ -12,12 +12,14 @@ namespace Slice
     // 固定斜角，只移動目標點和推近距離。角度在 greybox_layout.json，作者 2026-12-25 確認，要改先問作者。
     public sealed class CameraRig
     {
-        public readonly Camera Cam; readonly Quaternion rot; readonly JToken shots; Vector3 at, from, to; float h, h0, h1, t = 1, dur = 1;
+        public readonly Camera Cam; readonly Camera bars; readonly Quaternion rot; readonly JToken shots; Vector3 at, from, to; float h, h0, h1, t = 1, dur = 1;
         public CameraRig(JToken cfg, JToken shots)
         {
             this.shots = shots; var g = new GameObject("SliceCamera") { tag = "MainCamera" }; Cam = g.AddComponent<Camera>(); var d = g.AddComponent<UniversalAdditionalCameraData>(); d.renderPostProcessing = false; d.renderShadows = false; g.AddComponent<AudioListener>();
+            bars = new GameObject("Bars").AddComponent<Camera>(); bars.clearFlags = CameraClearFlags.SolidColor; bars.backgroundColor = Color.black; bars.cullingMask = 0; bars.depth = -10; bars.enabled = false;
             Cam.fieldOfView = cfg.F("verticalFovDeg"); Cam.nearClipPlane = 0.3f; Cam.farClipPlane = 80; Cam.clearFlags = CameraClearFlags.SolidColor; rot = Quaternion.Euler(cfg.F("elevationDeg"), -cfg.F("azimuthDeg"), 0); Cut("walk");
         }
+        public void Fit(Rect r) { if (Cam.rect == r) return; Cam.rect = r; bars.enabled = r.width < 1 || r.height < 1; }      // 黑邊由後面那台只清黑色的鏡頭負責
         public void Cut(string name) { at = shots[name]["target"].V3(); h = shots[name].F("frameHeightM"); t = 1; Apply(); }
         public void Go(string name) { from = at; to = shots[name]["target"].V3(); h0 = h; h1 = shots[name].F("frameHeightM"); dur = shots.F("easeSec"); t = 0; if (Motion.Reduce) Tick(dur); }
         public void Tick(float dt) { if (t < 1) { t = Motion.Reduce ? 1 : Mathf.Min(1, t + dt / dur); float e = Ease.Smooth(t); at = Vector3.Lerp(from, to, e); h = Mathf.Lerp(h0, h1, e); Apply(); } }
