@@ -20,8 +20,7 @@ namespace Slice
         public void Skip()
         {
             if (!CanSkip) return;
-            bool noIngredients = Current == Beat.Ask; skipped.Add(Current); Current++;
-            if (noIngredients && !Far) { skipped.Add(Current); Current++; }      // 沒湊到食材就沒有一起煮這一段
+            skipped.Add(Current); Current++;      // 一次只跳一拍；跳過拍 3 時陌生人自己放食材，照樣一起煮
         }
         public void Join() => Far = false;
         public void Leave() { if (PlayerLeft || Current >= Beat.Ended) return; LeftDuring = Current; Current = Beat.Farewell; }

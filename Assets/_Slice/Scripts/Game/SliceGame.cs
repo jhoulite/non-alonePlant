@@ -30,7 +30,7 @@ namespace Slice
         // 從某一拍開始（自動試玩用）；平常都從拍 1
         public void Restart(Beat from, int seed, bool far = false)
         {
-            main?.Cancel(); side.Clear(); foreach (var q in loose.Concat(gathering)) if (q != null) Destroy(q.gameObject); loose.Clear(); gathering.Clear(); bobs.Clear(); spots.Clear(); ui.ClearIcons(); ui.HideAll(); ui.Line(null); stage.Reset(); stage.ClearPile(); stage.Steam.Clear(); sound.StopSfx(); hand.Set(new int[0]); hand.Visible = false; over = false; focusLost = false; cards = null; GhostShown = false; CardStep = ""; Doing = "";
+            main?.Cancel(); side.Clear(); foreach (var q in loose.Concat(gathering)) if (q != null) Destroy(q.gameObject); loose.Clear(); gathering.Clear(); bobs.Clear(); openAt = -1; glowAt = null; spots.Clear(); ui.ClearIcons(); ui.HideAll(); ui.Line(null); stage.Reset(); stage.ClearPile(); stage.Steam.Clear(); sound.StopSfx(); hand.Set(new int[0]); hand.Visible = false; over = false; focusLost = false; cards = null; GhostShown = false; CardStep = ""; Doing = "";
             SliceClock.Reset(); flow = new SliceFlow(); rng = new System.Random(seed); logs = new SliceLogs { seed = seed }; stage.Light.SetDark(Dusk(from), true); stage.Light.SetBoost(1, 0); sound.Near = 0.3f; stage.Pot.position = stage.Place("potStart"); stage.Tomato.position = stage.Place("tomato"); stage.Chili.position = stage.Place("chili"); stage.Keepsake.position = stage.Place("keepsakeStart"); for (int i = 0; i < 3; i++) stage.Logs[i].position = stage.Place("logs") + new Vector3(i == 2 ? 0 : (i - 0.5f) * 0.14f, i == 2 ? 0.095f : 0, 0.02f * i);
             foreach (var p in stage.Cast.Values) { p.Root.gameObject.SetActive(true); p.Shadow.gameObject.SetActive(true); p.SetStanding(false); p.WalkSpeed = 0; p.StopMove(); p.ResetBlink(); p.LegReach = 1; p.EyesClosed = false; p.CardHand = -1; p.Root.position = stage.Seat(p.Actor); p.Face(stage.SeatLook(p.Actor)); Idle(p); }
             Grandpa.Root.position = stage.Place("grandpaDoze"); Grandpa.Face(Vector3.zero); Grandpa.EyesClosed = true; stage.Rig.Cut("walk"); ui.Fade(1, 0.01f); ui.Show("leave", true); ui.Show("settings", true); ui.Show("gesture", true);
@@ -54,13 +54,14 @@ namespace Slice
         {
             dt = d; SliceClock.Tick(d); power.Tick(d); Auto?.Tick(d); Input.Tick(); Route();
             main.Step(); for (int i = 0; i < side.Count; i++) side[i].Step(); side.RemoveAll(r => r.Done);
-            foreach (var b in bobs) if (!Motion.Reduce) { var p = b.t.position; p.y = b.y + 0.045f * (1 + Mathf.Sin((float)SliceClock.Now * 3.2f)); b.t.position = p; }
-            stage.Tick(d); hand.Tick(d); ui.Tick(d); sound.Tick(d); clicked = null; gesture = null;
+            float since = (float)(SliceClock.Now - openAt); if (openAt >= 0 && since > (Motion.Reduce || glowAt.HasValue ? OpenGlowSec : OpenRiseSec)) StopBob();      // 開頭那一次做完就停
+            foreach (var b in bobs) if (!Motion.Reduce) { var p = b.t.position; p.y = b.y + (openAt >= 0 ? 0.12f * Mathf.Sin(since / OpenRiseSec * Mathf.PI) : 0.045f * (1 + Mathf.Sin((float)SliceClock.Now * 3.2f))); b.t.position = p; }
+            stage.Tick(d); hand.Tick(d); ui.SkipRow = flow.CanSkip; ui.Tick(d); sound.Tick(d); clicked = null; gesture = null;
         }
 
         // ---- 輸入 ----
         sealed class Spot { public string Name; public Func<Vector3> At; public float R; public Vector3 Ground; public bool Ring; }
-        readonly List<Spot> spots = new List<Spot>(); readonly List<(Transform t, float y)> bobs = new List<(Transform, float)>(); Transform ring; float ringA;
+        readonly List<Spot> spots = new List<Spot>(); readonly List<(Transform t, float y)> bobs = new List<(Transform, float)>(); Transform ring; float ringA; double openAt = -1; Vector3? glowAt; const float OpenRiseSec = 1.8f, OpenGlowSec = 3;
         void AddSpot(string name, Transform t, float radiusH, float up = 0.1f, bool showRing = true) { spots.RemoveAll(s => s.Name == name); spots.Add(new Spot { Name = name, At = () => t.position + Vector3.up * up, R = radiusH, Ring = showRing }); }
         void AddSpot(string name, Func<Vector3> at, float radiusH) { spots.RemoveAll(s => s.Name == name); spots.Add(new Spot { Name = name, At = at, R = radiusH }); }
         void DropSpots(params string[] names) => spots.RemoveAll(s => names.Length == 0 || names.Contains(s.Name));
@@ -79,7 +80,7 @@ namespace Slice
             if (over) { if (Input.Pressed && ui.FadeNow > 0.98f && Auto == null) Restart(Beat.Arrive, Environment.TickCount); return; }
             if (Input.Pressed && ui.ButtonAt(Input.Pos) == "leave") { ui.Btn("leave").Pulse = 1; Leave(); return; }      // 離開永遠一下就有效，不管開著什麼
             if (Input.Cancel) { if (ui.WheelOpen) { ui.WheelOpen = false; ui.WheelHover = -1; } else if (ui.PanelOpen) ui.PanelOpen = false; else selected = -1; return; }      // Esc 只取消，不會離開
-            var hover = OverUi ? null : SpotAt(Input.Pos); Vector3? glow = hover != null && hover.Ring ? hover.At() : Motion.Reduce && bobs.Count > 0 ? bobs[(int)(SliceClock.Now / 1.6) % bobs.Count].t.position : (Vector3?)null; ringA = Mathf.MoveTowards(ringA, glow.HasValue ? 1 : 0, dt * 6); if (glow.HasValue) { ring.position = new Vector3(glow.Value.x, 0.02f, glow.Value.z); ring.localScale = Vector3.one * 0.95f; } stage.Tint(ring, "tap_ring", new Color(1, 0.88f, 0.66f, 0.75f * ringA));
+            var hover = OverUi ? null : SpotAt(Input.Pos); Vector3? glow = hover != null && hover.Ring ? hover.At() : glowAt.HasValue ? glowAt : Motion.Reduce && bobs.Count > 0 ? bobs[(int)(SliceClock.Now / 1.6) % bobs.Count].t.position : (Vector3?)null; ringA = Mathf.MoveTowards(ringA, glow.HasValue ? 1 : 0, dt * 6); if (glow.HasValue) { ring.position = new Vector3(glow.Value.x, 0.02f, glow.Value.z); ring.localScale = Vector3.one * (glowAt.HasValue ? 1.75f : 0.95f); } stage.Tint(ring, "tap_ring", new Color(1, 0.88f, 0.66f, 0.75f * ringA));
             if (ui.WheelOpen)
             {
                 bool onButton = ui.ButtonAt(Input.Pos) == "gesture"; ui.WheelHover = onButton ? -1 : ui.WheelAt(Input.Pos);      // 手勢鈕本身落在轉盤範圍裡，放開在鈕上不算選
@@ -89,14 +90,13 @@ namespace Slice
             }
             if (Input.GestureKey >= 0 && ui.Btn("gesture").On) SendGesture(Input.GestureKey);
             if (Input.Action && ui.Btn("main").On) clicked = "btn:main"; if (!Input.Pressed) return;
-            if (ui.PanelOpen) { int row = ui.PanelRow(Input.Pos); if (row == 0) stage.Light.ReduceMotion = !stage.Light.ReduceMotion; else if (row == 1) { volume = (volume + 2) % 3; sound.Master = volume == 0 ? 0 : volume == 1 ? 0.45f : 1; } else ui.PanelOpen = false; ui.PanelText(stage.Light.ReduceMotion, volume); return; }
+            if (ui.PanelOpen) { int row = ui.PanelRow(Input.Pos); if (row == 0) stage.Light.ReduceMotion = !stage.Light.ReduceMotion; else if (row == 1) { volume = (volume + 2) % 3; sound.Master = volume == 0 ? 0 : volume == 1 ? 0.45f : 1; } else if (row == 2) { ui.PanelOpen = false; sound.Play("ui_tap"); Skip(); return; } else ui.PanelOpen = false; ui.PanelText(stage.Light.ReduceMotion, volume); return; }
             var b = ui.ButtonAt(Input.Pos);
             if (b != null)
             {
                 ui.Btn(b).Pulse = 1; clicked = "btn:" + b;
                 switch (b)
                 {
-                    case "skip": sound.Play("ui_tap"); Skip(); break;
                     case "settings": ui.PanelOpen = true; ui.PanelText(stage.Light.ReduceMotion, volume); break;
                     case "gesture": ui.WheelOpen = true; wheelDrag = true; break;
                 }
@@ -121,8 +121,8 @@ namespace Slice
         public Dictionary<string, Vector2> Targets()
         {
             var d = new Dictionary<string, Vector2>(); if (over) return d;
-            if (ui.WheelOpen) { foreach (var g in Ui.Gestures) d["wheel:" + g] = ui.WheelPos(g); return d; }
-            foreach (var n in new[] { "leave", "settings", "gesture", "main", "skip" }) if (ui.Btn(n).On) d["btn:" + n] = ui.ButtonPos(n);
+            if (ui.WheelOpen) { foreach (var g in Ui.Gestures) d["wheel:" + g] = ui.WheelPos(g); return d; } if (ui.PanelOpen && ui.SkipRow) d["panel:skip"] = ui.PanelPos(2);
+            foreach (var n in new[] { "leave", "settings", "gesture", "main" }) if (ui.Btn(n).On) d["btn:" + n] = ui.ButtonPos(n);
             foreach (var s in spots) d[s.Name] = stage.Rig.View(s.At()); if (openFan != null) for (int i = 0; i < openFan.Count; i++) d["card:" + i] = stage.Rig.View(openFan.VisiblePoint(i)); return d;
         }
 
@@ -131,7 +131,7 @@ namespace Slice
         {
             while (flow.Current != Beat.Ended)
             {
-                var b = flow.Current; hints = new HintTimer(balance.hints, (int)b); logs.beats.Add(new SliceLogs.BeatRow { beat = (int)b, start = SliceClock.Now }); stage.Light.SetDark(Dusk(b)); stage.Rig.Go(b == Beat.Arrive ? "walk" : b == Beat.Farewell ? flow.Far ? "farewellFar" : "farewell" : flow.Far ? "far" : "sit"); ui.Show("skip", flow.CanSkip); Doing = b.ToString();
+                var b = flow.Current; hints = new HintTimer(F["hints"].ToObject<HintsConfig>(), (int)b); logs.beats.Add(new SliceLogs.BeatRow { beat = (int)b, start = SliceClock.Now }); stage.Light.SetDark(Dusk(b)); stage.Rig.Go(b == Beat.Arrive ? "walk" : b == Beat.Farewell ? flow.Far ? "farewellFar" : "farewell" : flow.Far ? "far" : "sit"); Doing = b.ToString();
                 yield return b == Beat.Arrive ? Arrive() : b == Beat.Farewell ? Farewell() : flow.Far ? FarBeat(b) : b == Beat.Firewood ? Firewood() : b == Beat.Ask ? AskForChili() : b == Beat.Cook ? CookTogether() : CardTable(); CloseBeat(false);
             }
             over = true; ui.HideAll(); LastLog = logs.Save(Auto == null ? LogDir : Path.Combine(LogDir, "自動試玩")); Auto?.Finished();
@@ -140,7 +140,7 @@ namespace Slice
         void CloseBeat(bool skipped) { var r = logs.beats[logs.beats.Count - 1]; if (r.end > 0) return; r.end = SliceClock.Now; r.skipped = skipped; r.longPauses = hints.LongPauses(balance.log.longPauseSec); }
 
         void Interrupt() { main.Cancel(); NextTap = -1; side.Clear(); sound.StopSfx(); ui.ClearIcons(); ui.Line(null); ui.Show("main", false); ui.WheelOpen = ui.PanelOpen = false; spots.Clear(); StopBob(); openFan = null; foreach (var p in stage.Cast.Values) p.StopMove(); }
-        void Skip() { if (!flow.CanSkip) return; Interrupt(); CloseBeat(true); var from = flow.Current; if (from == Beat.Cards) PackCards(); foreach (var p in stage.Cast.Values) Idle(p); flow.Skip(); if (from == Beat.Firewood) foreach (var l in stage.Logs) if (l.position.y > 0.3f) l.gameObject.SetActive(false); main = new Routine(Play()); }
+        void Skip() { if (!flow.CanSkip) return; Interrupt(); CloseBeat(true); var from = flow.Current; if (cards != null && !cards.Over) LogShow(cards.Leave()); if (from == Beat.Cards) PackCards(); foreach (var p in stage.Cast.Values) Idle(p); flow.Skip(); if (from == Beat.Firewood) foreach (var l in stage.Logs) if (l.position.y > 0.3f) l.gameObject.SetActive(false); main = new Routine(Play()); }
         void Leave()
         {
             if (flow.PlayerLeft || flow.Current >= Beat.Ended) return; Interrupt(); CloseBeat(false); logs.leaveBeat = (int)flow.Current; logs.leaveTime = SliceClock.Now; if (cards != null && !cards.Over) LogShow(cards.Leave()); PackCards();
@@ -155,25 +155,32 @@ namespace Slice
         IEnumerator Tween(float sec, Action<float> f) { float t = 0; while (t < 1) { t = Mathf.Min(1, t + dt / Mathf.Max(0.001f, sec)); f(Ease.Smooth(t)); if (t < 1) yield return null; } }
         IEnumerator Slide(Transform t, Vector3 to, float sec, float arc = 0) { var from = t.position; return Tween(sec, k => t.position = Vector3.Lerp(from, to, k) + Vector3.up * (arc * Mathf.Sin(k * Mathf.PI))); }
         void Bob(params Transform[] ts) { StopBob(); foreach (var t in ts) bobs.Add((t, t.position.y)); }
-        void StopBob() { foreach (var b in bobs) if (b.t != null) { var p = b.t.position; p.y = b.y; b.t.position = p; } bobs.Clear(); foreach (var f in stage.Fans.Values) f.Bob = false; }
+        void StopBob() { foreach (var b in bobs) if (b.t != null) { var p = b.t.position; p.y = b.y; b.t.position = p; } bobs.Clear(); openAt = -1; glowAt = null; foreach (var f in stage.Fans.Values) f.Bob = false; }
 
         IEnumerator PlayIn(float sec, string s) { yield return Wait(sec); sound.Play(s); }
         // 可以拿的東西自己輕輕起伏一次；減少動態時改成亮一圈
         IEnumerator RiseOnce(Transform t, Func<bool> stop) { yield return Wait(0.6f); if (stop()) yield break; if (Motion.Reduce) { Bob(t); yield return Wait(4); if (!stop()) StopBob(); yield break; } float y = t.position.y; for (float k = 0; k < 1 && !stop(); k += dt / 1.8f) { var p = t.position; p.y = y + 0.12f * Mathf.Sin(k * Mathf.PI); t.position = p; yield return null; } if (!stop()) { var p = t.position; p.y = y; t.position = p; } }
-        sealed class Hint { public Transform[] Bobs = new Transform[0]; public Func<Vector3> PointAt; public string Icon; public Func<Vector3> IconAt; public CardFan Fan; public Puppet Who; }
-        // 等玩家動。10 秒輕輕起伏、25 秒陌生人看或指、45 秒出現一次圖示，之後安靜
+        sealed class Hint { public Transform[] Bobs = new Transform[0]; public Func<Vector3> PointAt; public string Icon; public Func<Vector3> IconAt; public CardFan Fan; public Puppet Who; public Func<Vector3> Glow; public Ui.WorldIcon Mark; }      // Glow：不能動的東西（火堆）改成亮一圈；Mark：該點的是畫面上的圖示
+        // 該點的那一樣東西動一次；減少動態時改成亮一圈。牌局裡抽牌不用（Fan）
+        void Open(Hint h)
+        {
+            if (h.Fan != null) return; StopBob(); if (h.Mark != null) { h.Mark.Pop = 1; ui.Icon("tap_ring", h.Mark.World, 13, h.Mark.OffsetH, null, OpenGlowSec); return; }
+            if (h.Glow != null) glowAt = h.Glow(); else Bob(h.Bobs[0]); openAt = SliceClock.Now;
+        }
+        // 等玩家動。約 2 秒動一次、10 秒持續起伏、18 秒陌生人看或指、25 秒出現一次圖示，之後安靜；給了 giveUpSec 就由陌生人接手
         IEnumerator WaitPlayer(Func<bool> done, Hint h, float giveUpSec = float.PositiveInfinity)
         {
             gaveUp = false; double start = SliceClock.Now; var row = logs.beats[logs.beats.Count - 1];
             while (true)
             {
-                if (done()) { if (row.firstValidInput < 0) row.firstValidInput = SliceClock.Now; hints.ValidInput(); StopBob(); yield break; }
-                if (SliceClock.Now - start > giveUpSec) { gaveUp = true; StopBob(); yield break; }
+                if (done()) { if (row.firstValidInput < 0) row.firstValidInput = SliceClock.Now; hints.ValidInput(); StopBob(); if (h.Mark != null) h.Mark.Bob = false; yield break; }
+                if (SliceClock.Now - start > giveUpSec) { gaveUp = true; StopBob(); if (h.Mark != null) h.Mark.Bob = false; yield break; }
                 switch (hints.Tick(dt, true))
                 {
-                    case HintLevel.Gentle: row.hintGentle++; if (h.Fan != null) h.Fan.Bob = true; else Bob(h.Bobs); break;
+                    case HintLevel.Open: Open(h); break;
+                    case HintLevel.Gentle: row.hintGentle++; if (h.Fan != null) h.Fan.Bob = true; else if (h.Mark != null) { h.Mark.Bob = true; if (Motion.Reduce) Open(h); } else { Bob(h.Bobs); if (h.Glow != null) glowAt = h.Glow(); } break;
                     case HintLevel.Point: row.hintPoint++; if (h.PointAt != null) { var w = h.Who ?? Stranger; w.Look = h.PointAt(); w.Play(Move.Point, h.PointAt()); } break;
-                    case HintLevel.Icon: row.hintIcon++; if (h.Icon != null) ui.Icon(h.Icon, h.IconAt ?? h.PointAt, 9, new Vector2(0, 7), null, 5).Pop = 1; break;
+                    case HintLevel.Icon: row.hintIcon++; if (h.Icon != null) ui.Icon(h.Icon, h.IconAt ?? h.PointAt, 9, h.Icon == "g_point" ? new Vector2(-10, 0) : new Vector2(0, 7), null, 5).Pop = 1; break;
                 }
                 yield return null;
             }

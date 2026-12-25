@@ -1,0 +1,38 @@
+using System.Collections.Generic; using System.Linq; using UnityEngine; using Slice;
+// 播放中執行：玩家看不看得出要點什麼、不動也不會卡住、跳過只跳一拍（作者 2026-12-25「照五點先改」）
+var g = SliceGame.Instance; g.Hold = true; g.Auto = null; g.Suite = null; g.Input.Scripted = true; g.Stage.Light.ReduceMotion = false; var log = new List<string>(); int bad = 0; void Is(string n, bool ok, string more = "") { if (!ok) bad++; log.Add((ok ? "ok   " : "FAIL ") + n + (more == "" ? "" : "  " + more)); }
+var mid = new Vector2(0.5f, 0.97f); void Click(Vector2 p) { g.Input.Script(p, false); g.Advance(0.03f); g.Input.Script(p, true); g.Advance(0.03f); g.Input.Script(p, false); g.Advance(0.03f); g.Input.Script(mid, false); g.Advance(0.03f); }
+bool Has(string n) => g.Targets().ContainsKey(n); bool Tap(string n) { var t = g.Targets(); if (!t.ContainsKey(n)) return false; Click(t[n]); return true; } bool Until(string n, float sec) { for (float t = 0; t < sec; t += 0.1f) { if (Has(n)) return true; g.Advance(0.1f); } return false; }
+bool SkipBySettings() { if (g.Ui.PanelOpen) return false; return Tap("btn:settings") && Tap("panel:skip"); }
+// 1 跳過收進設定
+for (var b = Beat.Firewood; b <= Beat.Cards; b++) { g.Restart(b, 3); g.Advance(1.2f); bool button = Has("btn:skip"); bool did = SkipBySettings(); Is($"beat {(int)b}: no skip button, one line in settings skips one beat", !button && did && g.Flow.Current == b + 1 && !g.Ui.PanelOpen, $"button={button} line={did} now={g.Flow.Current}"); }
+foreach (var b in new[] { Beat.Arrive, Beat.Farewell }) { g.Restart(b, 3); g.Advance(1.2f); Tap("btn:settings"); Is($"beat {(int)b}: settings has no skip line", g.Ui.PanelOpen && !Has("panel:skip")); }
+g.Restart(Beat.Firewood, 3); g.Advance(1); Tap("btn:settings"); bool m0 = g.Stage.Light.ReduceMotion; Click(g.Ui.PanelPos(0)); bool m1 = g.Stage.Light.ReduceMotion; float v0 = g.Sound.Master; Click(g.Ui.PanelPos(1)); Is("the other two lines still do their own thing", m0 != m1 && g.Sound.Master != v0 && g.Ui.PanelOpen && g.Flow.Current == Beat.Firewood); Click(g.Ui.PanelPos(1)); Click(g.Ui.PanelPos(1)); g.Stage.Light.ReduceMotion = false;
+// 手指圖示在目標左邊，指著它
+foreach (var (b, spot, want) in new[] { (Beat.Firewood, "log", g.Stage.Logs[2]), (Beat.Ask, "pot", g.Stage.Pot) }) { g.Restart(b, 3); Until(spot, 3); g.Advance(26); var hand = g.Ui.Root.GetComponentsInChildren<UnityEngine.UI.RawImage>().LastOrDefault(i => i.name == "World_g_point"); float gap = hand == null ? 9 : g.Stage.Rig.View(want.position).x - hand.rectTransform.anchorMin.x; Is($"beat {(int)b}: the pointing hand sits left of its target", gap > 0.03f && gap < 0.09f, "gap " + gap.ToString("0.000")); }
+// 2 開頭起伏一次，只有該點的那一樣
+Transform[] things = { g.Stage.Logs[0], g.Stage.Logs[1], g.Stage.Logs[2], g.Stage.Pot, g.Stage.Tomato, g.Stage.Deck };
+(int moved, float first, float back) Watch(Transform want) { var y = things.Select(t => t.position.y).ToArray(); var up = new float[things.Length]; float first = -1; for (float s = 0; s < 6; s += 0.05f) { g.Advance(0.05f); for (int i = 0; i < things.Length; i++) { up[i] = Mathf.Max(up[i], things[i].position.y - y[i]); if (things[i] == want && first < 0 && up[i] > 0.03f) first = s; } } int w = System.Array.IndexOf(things, want); return (up.Count(u => u > 0.01f), first, want.position.y - y[w]); }
+void Opens(string n, Transform want) { var r = Watch(want); Is($"{n}: only it rises, once, near 2 s", r.moved == 1 && r.first > 1.4f && r.first < 3.2f && Mathf.Abs(r.back) < 0.002f, $"moved={r.moved} first={r.first:0.0} back={r.back:0.000}"); }
+g.Restart(Beat.Firewood, 3); Until("log", 3); Opens("log", g.Stage.Logs[2]); g.Restart(Beat.Ask, 3); Until("pot", 3); Opens("pot", g.Stage.Pot); g.Restart(Beat.Cards, 3); Until("deck", 12); g.Advance(0.1f); Opens("deck", g.Stage.Deck);
+bool RingAt(Vector3 p, float sec) { g.RingView.position = Vector3.one * 50; for (float s = 0; s < sec; s += 0.05f) { g.Advance(0.05f); var d = g.RingView.position - p; d.y = 0; if (d.magnitude < 0.3f) return true; } return false; }
+g.Restart(Beat.Firewood, 3); Until("log", 3); Tap("log"); Until("fire", 5); Is("holding a log: the fire is ringed", RingAt(g.Stage.Campfire.position, 4));
+g.Restart(Beat.Firewood, 3); g.Stage.Light.ReduceMotion = true; Until("log", 3); float ly = g.Stage.Logs[2].position.y; bool lit = RingAt(g.Stage.Logs[2].position, 5); Is("reduced motion: the log is ringed, not moved", lit && Mathf.Abs(g.Stage.Logs[2].position.y - ly) < 0.001f); g.Stage.Light.ReduceMotion = false;
+// 3 後面的提示提早，拍 2 也有
+foreach (var (b, spot) in new[] { (Beat.Firewood, "log"), (Beat.Ask, "pot") }) { g.Restart(b, 3); Until(spot, 3); g.Advance(17); var r = g.Logs.beats.Last(); int p0 = r.hintPoint, g0 = r.hintGentle; g.Advance(2); int p1 = r.hintPoint, i1 = r.hintIcon; g.Advance(7); Is($"beat {(int)b}: bob 10 s, point 18 s, icon 25 s", g0 == 1 && p0 == 0 && p1 == 1 && i1 == 0 && r.hintIcon == 1, $"{g0} {p0}>{p1} {i1}>{r.hintIcon}"); }
+// 4 不動也不會卡住
+void Idles(string n, Beat to, float notBefore, float by, System.Func<bool> also = null) { var from = g.Flow.Current; g.Advance(notBefore); bool still = g.Flow.Current == from; float t = notBefore; while (t < by && g.Flow.Current == from) { g.Advance(0.25f); t += 0.25f; } bool ok = still && g.Flow.Current == to && (also == null || also()); Is(n, ok, $"still={still} now={g.Flow.Current} at={t:0}"); }
+g.Restart(Beat.Firewood, 3); Until("log", 3); Idles("idle at the log: the stranger adds it", Beat.Ask, 55, 80, () => !g.Stage.Logs[2].gameObject.activeSelf || (g.Stage.Logs[2].position - g.Stage.Campfire.position).magnitude < 0.6f);
+g.Restart(Beat.Firewood, 3); Until("log", 3); Tap("log"); Until("fire", 5); Idles("idle while holding a log: the stranger takes it", Beat.Ask, 55, 80, () => g.Stage.Cast[Actor.Player].HandR != new Vector3(0.02f, 0.42f, 0.42f));
+g.Restart(Beat.Ask, 3); Until("pot", 3); Idles("idle at the pot: the stranger does the rest", Beat.Cook, 55, 90, () => g.Stage.Soup.gameObject.activeSelf);
+g.Restart(Beat.Cards, 3); Until("deck", 12); Idles("idle at the invitation: the deck goes away", Beat.Farewell, 55, 80, () => !g.Stage.Deck.gameObject.activeSelf && !g.GhostShown); g.Advance(3); Is("nobody asks again", !g.Stage.Deck.gameObject.activeSelf && g.Flow.Current == Beat.Farewell);
+g.Restart(Beat.Arrive, 3); g.Advance(150); Is("beat 1 never hurries the player", g.Flow.Current == Beat.Arrive && g.Logs.beats.Last().hintPoint == 0 && g.Logs.beats.Last().hintIcon == 0);
+// 5 任何時候跳過，都只跳一拍，後面照常
+int runs = 0; var wrong = new List<string>();
+foreach (var (b, times) in new[] { (Beat.Firewood, new[] { 2f, 4f, 5.5f, 8f }), (Beat.Ask, new[] { 1f, 3f, 6f, 8f, 9.5f, 11f, 12.5f }), (Beat.Cook, new[] { 2f, 15f, 30f, 45f, 52f, 57f }), (Beat.Cards, new[] { 2f, 6f, 12f, 25f, 40f, 60f }) }) foreach (var t in times)
+{
+    g.Auto = new AutoPlayer(g, Route.Full, null); g.Restart(b, 4242); g.Advance(t); g.Auto = null; if (g.Flow.Current != b) continue; g.Input.Script(mid, false); g.Advance(0.05f); if (g.Ui.WheelOpen) { g.Input.Script(mid, false, true); g.Advance(0.05f); } runs++;
+    bool did = SkipBySettings(); bool one = g.Flow.Current == b + 1; g.Advance(9); bool after = b == Beat.Ask ? g.Flow.Current == Beat.Cook && g.Stage.Soup.gameObject.activeSelf && !g.Stage.Tomato.gameObject.activeSelf && !g.Stage.Chili.gameObject.activeSelf && g.NextTap > 0 : b == Beat.Cards ? !g.GhostShown && !g.Hand.Visible && !g.Stage.Deck.gameObject.activeSelf : true; if (!did || !one || !after) wrong.Add($"{b}@{t} did={did} one={one} after={after}");
+}
+Is($"skipping at {runs} moments moves exactly one beat", runs >= 18 && wrong.Count == 0, string.Join("; ", wrong));
+g.Input.Scripted = false; g.Hold = false; g.Restart(Beat.Arrive, 1); return $"failed {bad}\n" + string.Join("\n", log);

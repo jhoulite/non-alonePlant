@@ -16,9 +16,8 @@ namespace Slice
             while (f.Current != Beat.Ended) { f.Complete(); seen.Add(f.Current); }
             Assert.AreEqual(new[] { Beat.Arrive, Beat.Firewood, Beat.Ask, Beat.Cook, Beat.Cards, Beat.Farewell, Beat.Ended }, seen); Assert.IsFalse(f.PlayerLeft); Assert.IsEmpty(f.Skipped);
         }
-        [TestCase(Beat.Firewood, Beat.Ask)] [TestCase(Beat.Cook, Beat.Cards)] [TestCase(Beat.Cards, Beat.Farewell)]
+        [TestCase(Beat.Firewood, Beat.Ask)] [TestCase(Beat.Ask, Beat.Cook)] [TestCase(Beat.Cook, Beat.Cards)] [TestCase(Beat.Cards, Beat.Farewell)]
         public void SkipGoesToTheNextBeat(Beat from, Beat to) { var f = At(from); Assert.IsTrue(f.CanSkip); f.Skip(); Assert.AreEqual(to, f.Current); Assert.AreEqual(new[] { from }, f.Skipped.ToArray()); }
-        [Test] public void SkippingTheIngredientAlsoSkipsCooking() { var f = At(Beat.Ask); f.Skip(); Assert.AreEqual(Beat.Cards, f.Current); Assert.AreEqual(new[] { Beat.Ask, Beat.Cook }, f.Skipped.ToArray()); }
         [TestCase(Beat.Arrive)] [TestCase(Beat.Farewell)] public void FirstAndLastBeatsCannotBeSkipped(Beat b) { var f = At(b); Assert.IsFalse(f.CanSkip); f.Skip(); Assert.AreEqual(b, f.Current); }
         [Test] public void LeavingFromAnyBeatGoesToFarewell()
         {
@@ -32,14 +31,19 @@ namespace Slice
         }
         [Test] public void AFarPlayerCanJoinLater() { var f = new SliceFlow(); f.Sit(true); f.Skip(); f.Join(); Assert.IsFalse(f.Far); Assert.AreEqual(Beat.Ask, f.Current); }
 
+        static readonly HintsConfig Hints = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText("Assets/_Slice/Config/slice_flow.json"))["hints"].ToObject<HintsConfig>();
         static HintLevel[] Run(HintTimer t, float sec, bool waiting = true) { var got = new List<HintLevel>(); for (float x = 0; x < sec; x += 0.1f) { var h = t.Tick(0.1f, waiting); if (h != HintLevel.None) got.Add(h); } return got.ToArray(); }
-        [Test] public void HintsComeInThreeStepsThenStayQuiet() => Assert.AreEqual(new[] { HintLevel.Gentle, HintLevel.Point, HintLevel.Icon }, Run(new HintTimer(Spec.B.hints, 3), 180));
-        [TestCase(1)] [TestCase(2)] public void EarlyBeatsOnlyGetTheGentleHint(int beat) => Assert.AreEqual(new[] { HintLevel.Gentle }, Run(new HintTimer(Spec.B.hints, beat), 180));
-        [Test] public void HintsDoNotCountWhileOthersAct() => Assert.IsEmpty(Run(new HintTimer(Spec.B.hints, 5), 60, false));
+        [TestCase(2)] [TestCase(3)] [TestCase(5)] public void HintsOpenAtOnceThenComeInThreeStepsThenStayQuiet(int beat) => Assert.AreEqual(new[] { HintLevel.Open, HintLevel.Gentle, HintLevel.Point, HintLevel.Icon }, Run(new HintTimer(Hints, beat), 180));
+        [Test] public void HintsComeAtTwoTenEighteenAndTwentyFiveSeconds()
+        {
+            var t = new HintTimer(Hints, 2); var at = new List<int>(); for (int i = 1; i <= 1800; i++) if (t.Tick(0.1f, true) != HintLevel.None) at.Add((int)System.Math.Round(i * 0.1)); Assert.AreEqual(new[] { 2, 10, 18, 25 }, at.ToArray());
+        }
+        [Test] public void TheFirstBeatOnlyGetsTheGentleHint() => Assert.AreEqual(new[] { HintLevel.Gentle }, Run(new HintTimer(Hints, 1), 180));
+        [Test] public void HintsDoNotCountWhileOthersAct() => Assert.IsEmpty(Run(new HintTimer(Hints, 5), 60, false));
         [Test] public void InputResetsTheClockAndTheIconShowsOnlyOnce()
         {
-            var t = new HintTimer(Spec.B.hints, 3); Run(t, 9); t.ValidInput(); Assert.IsEmpty(Run(t, 9)); Run(t, 60); t.ValidInput();
-            Assert.AreEqual(new[] { HintLevel.Gentle, HintLevel.Point }, Run(t, 60)); Assert.AreEqual(2, t.LongPauses(10));
+            var t = new HintTimer(Hints, 3); Run(t, 9); t.ValidInput(); Assert.AreEqual(new[] { HintLevel.Open }, Run(t, 9)); Run(t, 60); t.ValidInput();
+            Assert.AreEqual(new[] { HintLevel.Open, HintLevel.Gentle, HintLevel.Point }, Run(t, 60)); Assert.AreEqual(2, t.LongPauses(10));
         }
 
         static readonly FireConfig F = JsonConvert.DeserializeObject<FireConfig>(File.ReadAllText("Assets/_Slice/Config/fire_sound.json"));

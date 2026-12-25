@@ -15,7 +15,7 @@ namespace Slice
         public static List<Job> LeaveEverywhere() => new[] { "Arrive", "Firewood", "Ask", "cook:lead", "cook:stranger", "cook:response", "cook:serve", "cards:table", "cards:turnShift", "cards:think", "cards:reach", "cards:hold", "cards:pull", "cards:quiet", "cards:place", "cards:myturn", "cards:flip", "Farewell" }
             .Select((s, i) => new Job { Route = Route.LeaveCards, LeaveAt = s, Seed = 100 + i, From = s.StartsWith("cook") ? Beat.Cook : s.StartsWith("cards") ? Beat.Cards : (Beat)System.Enum.Parse(typeof(Beat), s) }).ToList();
 
-        public static List<Job> Others() => new List<Job> { new Job { Route = Route.Full, From = Beat.Arrive, Seed = 1 }, new Job { Route = Route.Full, From = Beat.Arrive, Seed = 2 }, new Job { Route = Route.Far, From = Beat.Arrive, Seed = 3 }, new Job { Route = Route.Skip, From = Beat.Arrive, Seed = 4 }, new Job { Route = Route.Join, From = Beat.Arrive, Seed = 5 } };
+        public static List<Job> Others() => new List<Job> { new Job { Route = Route.Full, From = Beat.Arrive, Seed = 1 }, new Job { Route = Route.Full, From = Beat.Arrive, Seed = 2 }, new Job { Route = Route.Far, From = Beat.Arrive, Seed = 3 }, new Job { Route = Route.Skip, From = Beat.Arrive, Seed = 4 }, new Job { Route = Route.Join, From = Beat.Arrive, Seed = 5 }, new Job { Route = Route.Idle, From = Beat.Firewood, Seed = 6 } };
 
         void Next()
         {
@@ -33,7 +33,7 @@ namespace Slice
             }
             if (a.ShutRatio > 0.15f) bad.Add("stranger eyes shut " + (a.ShutRatio * 100).ToString("0") + "%");
             var skipped = log.beats.Where(b => b.skipped).Select(b => b.beat).ToArray(); if (now.Route == Route.Full && (skipped.Length > 0 || log.beats.Count != 6 || log.loser == null || log.rhythm.Count == 0)) bad.Add("full: beats " + log.beats.Count + " skipped " + skipped.Length + " loser " + log.loser);
-            if (now.Route == Route.Far && (!log.satFar || log.draws.Count > 0 || log.farewellChoice != "none")) bad.Add("far: took part"); if (now.Route == Route.Skip && (skipped.Length == 0 || log.draws.Count > 0)) bad.Add("skip: skipped " + skipped.Length + " draws " + log.draws.Count); if (now.Route == Route.Join && (!log.satFar || log.draws.Count == 0)) bad.Add("join: never played cards");
+            if (now.Route == Route.Far && (!log.satFar || log.draws.Count > 0 || log.farewellChoice != "none")) bad.Add("far: took part"); if (now.Route == Route.Skip && (skipped.Length == 0 || log.draws.Count > 0)) bad.Add("skip: skipped " + skipped.Length + " draws " + log.draws.Count); if (now.Route == Route.Idle && (log.beats.Count != 5 || skipped.Length > 0 || log.draws.Count > 0)) bad.Add("idle: beats " + log.beats.Count + " draws " + log.draws.Count); if (now.Route == Route.Join && (!log.satFar || log.draws.Count == 0)) bad.Add("join: never played cards");
             if (bad.Count > 0) Failed++; Results.Add((bad.Count == 0 ? "ok   " : "FAIL ") + name + (bad.Count == 0 ? "" : " : " + string.Join("; ", bad))); Next();
         }
     }

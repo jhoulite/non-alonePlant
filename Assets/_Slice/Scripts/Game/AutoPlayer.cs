@@ -19,7 +19,7 @@ namespace Slice
         string Choose(Dictionary<string, Vector2> t)
         {
             if (LeaveAt != null && LeftAt < 0 && Stage() == LeaveAt && t.ContainsKey("btn:leave")) return "btn:leave";
-            if (route == Route.Idle || LeftAt >= 0) return null; if (route == Route.Far) return t.ContainsKey("seat_far") ? "seat_far" : null; if (route == Route.Join && t.ContainsKey("seat_far")) return "seat_far"; if (route == Route.Join && game.Flow.Far) return game.Flow.Current >= Beat.Cook && t.ContainsKey("seat_near") ? "seat_near" : null; if (route == Route.Skip && t.ContainsKey("btn:skip")) return "btn:skip";
+            if (route == Route.Idle || LeftAt >= 0) return null; if (route == Route.Far) return t.ContainsKey("seat_far") ? "seat_far" : null; if (route == Route.Join && t.ContainsKey("seat_far")) return "seat_far"; if (route == Route.Join && game.Flow.Far) return game.Flow.Current >= Beat.Cook && t.ContainsKey("seat_near") ? "seat_near" : null; if (t.ContainsKey("panel:skip")) return "panel:skip"; if (route == Route.Skip && game.Flow.CanSkip) return "btn:settings";
             if (t.ContainsKey("wheel:ask")) return "wheel:ask"; if (t.ContainsKey("question")) return "btn:gesture"; foreach (var n in Order) if (t.ContainsKey(n)) return n;
             var cards = t.Keys.Where(k => k.StartsWith("card:")).ToArray(); if (cards.Length > 0) return t.ContainsKey("btn:main") ? "btn:main" : cards[rng.Next(cards.Length)]; return t.ContainsKey("btn:main") ? "btn:main" : null;
         }

@@ -37,7 +37,7 @@ namespace Slice
         public int[] easyBeats;
     }
     public sealed class RhythmRound { public int[] beats; }
-    public sealed class HintsConfig { public float gentleSec, strangerPointSec, iconSec; public int[] gentleOnlyBeats; }
+    public sealed class HintsConfig { public float openSec, gentleSec, strangerPointSec, iconSec; public int[] gentleOnlyBeats; }
     public sealed class LogConfig { public float longPauseSec; }
     public sealed class CheckConfig { public int autoGames, watchdogDraws; public double loseRateMin, loseRateMax; public float leaveResponseSec; }
 }
