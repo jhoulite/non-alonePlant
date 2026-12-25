@@ -15,7 +15,7 @@ namespace Slice
         public readonly Camera Cam; readonly Camera bars; readonly Quaternion rot; readonly JToken shots; Vector3 at, from, to; float h, h0, h1, t = 1, dur = 1;
         public CameraRig(JToken cfg, JToken shots)
         {
-            this.shots = shots; var g = new GameObject("SliceCamera") { tag = "MainCamera" }; Cam = g.AddComponent<Camera>(); var d = g.AddComponent<UniversalAdditionalCameraData>(); d.renderPostProcessing = true; d.dithering = true; d.renderShadows = false;      // 後製只有火焰的光暈和防色階；不開 Tonemapping g.AddComponent<AudioListener>();
+            this.shots = shots; var g = new GameObject("SliceCamera") { tag = "MainCamera" }; Cam = g.AddComponent<Camera>(); var d = g.AddComponent<UniversalAdditionalCameraData>(); d.renderPostProcessing = true; d.dithering = true; d.renderShadows = false; g.AddComponent<AudioListener>();      // 後製只有火焰的光暈和防色階；不開 Tonemapping
             bars = new GameObject("Bars").AddComponent<Camera>(); bars.clearFlags = CameraClearFlags.SolidColor; bars.backgroundColor = Color.black; bars.cullingMask = 0; bars.depth = -10; bars.enabled = false;
             Cam.fieldOfView = cfg.F("verticalFovDeg"); Cam.nearClipPlane = 0.3f; Cam.farClipPlane = 80; Cam.clearFlags = CameraClearFlags.SolidColor; rot = Quaternion.Euler(cfg.F("elevationDeg"), -cfg.F("azimuthDeg"), 0); Cut("walk");
         }
