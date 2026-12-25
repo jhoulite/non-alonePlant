@@ -15,7 +15,7 @@ namespace Slice
         public SliceLibrary library;
         public static SliceGame Instance { get; private set; }
 
-        Balance balance; JToken F; Stage stage; Ui ui; SliceAudio sound; FirePower power; PlayerHandView hand; SliceFlow flow; SliceLogs logs; HintTimer hints; System.Random rng;
+        Balance balance; JToken F; Stage stage; Ui ui; SliceAudio sound; FirePower power; PlayerHandView hand; SliceFlow flow; SliceLogs logs; HintTimer hints, cardHints; System.Random rng;
         public readonly SliceInput Input = new SliceInput(); [NonSerialized] public AutoPlayer Auto; public SliceFlow Flow => flow; public SliceLogs Logs => logs; public Stage Stage => stage; public SliceAudio Sound => sound; public Ui Ui => ui;
         Routine main; readonly List<Routine> side = new List<Routine>(); float dt; bool focusLost, gaveUp, over; int volume = 2; string clicked, gesture; bool wheelDrag; public string LastLog; public int Steps = 1; public bool Hold; [NonSerialized] public AutoSuite Suite; public string Doing = ""; public Actor CurrentDrawer { get; private set; } public float LeaveLimit => balance.check.leaveResponseSec;
         Puppet Me => stage.Cast[Actor.Player]; Puppet Stranger => stage.Cast[Actor.Stranger]; Puppet Grandpa => stage.Cast[Actor.Grandpa];
@@ -131,13 +131,13 @@ namespace Slice
         {
             while (flow.Current != Beat.Ended)
             {
-                var b = flow.Current; hints = new HintTimer(F["hints"].ToObject<HintsConfig>(), (int)b); logs.beats.Add(new SliceLogs.BeatRow { beat = (int)b, start = SliceClock.Now }); stage.Light.SetDark(Dusk(b)); stage.Rig.Go(b == Beat.Arrive ? "walk" : b == Beat.Farewell ? flow.Far ? "farewellFar" : "farewell" : flow.Far ? "far" : "sit"); Doing = b.ToString();
+                var b = flow.Current; hints = new HintTimer(F["hints"].ToObject<HintsConfig>(), (int)b); cardHints = new HintTimer(balance.hints, (int)b); logs.beats.Add(new SliceLogs.BeatRow { beat = (int)b, start = SliceClock.Now }); stage.Light.SetDark(Dusk(b)); stage.Rig.Go(b == Beat.Arrive ? "walk" : b == Beat.Farewell ? flow.Far ? "farewellFar" : "farewell" : flow.Far ? "far" : "sit"); Doing = b.ToString();
                 yield return b == Beat.Arrive ? Arrive() : b == Beat.Farewell ? Farewell() : flow.Far ? FarBeat(b) : b == Beat.Firewood ? Firewood() : b == Beat.Ask ? AskForChili() : b == Beat.Cook ? CookTogether() : CardTable(); CloseBeat(false);
             }
             over = true; ui.HideAll(); LastLog = logs.Save(Auto == null ? LogDir : Path.Combine(LogDir, "自動試玩")); Auto?.Finished();
         }
         public static string LogDir => Path.Combine(Application.persistentDataPath, "SliceLogs");
-        void CloseBeat(bool skipped) { var r = logs.beats[logs.beats.Count - 1]; if (r.end > 0) return; r.end = SliceClock.Now; r.skipped = skipped; r.longPauses = hints.LongPauses(balance.log.longPauseSec); }
+        void CloseBeat(bool skipped) { var r = logs.beats[logs.beats.Count - 1]; if (r.end > 0) return; r.end = SliceClock.Now; r.skipped = skipped; r.longPauses = hints.LongPauses(balance.log.longPauseSec) + cardHints.LongPauses(balance.log.longPauseSec); }
 
         void Interrupt() { main.Cancel(); NextTap = -1; side.Clear(); sound.StopSfx(); ui.ClearIcons(); ui.Line(null); ui.Show("main", false); ui.WheelOpen = ui.PanelOpen = false; spots.Clear(); StopBob(); openFan = null; foreach (var p in stage.Cast.Values) p.StopMove(); }
         void Skip() { if (!flow.CanSkip) return; Interrupt(); CloseBeat(true); var from = flow.Current; if (cards != null && !cards.Over) LogShow(cards.Leave()); if (from == Beat.Cards) PackCards(); foreach (var p in stage.Cast.Values) Idle(p); flow.Skip(); if (from == Beat.Firewood) foreach (var l in stage.Logs) if (l.position.y > 0.3f) l.gameObject.SetActive(false); main = new Routine(Play()); }
@@ -160,27 +160,31 @@ namespace Slice
         IEnumerator PlayIn(float sec, string s) { yield return Wait(sec); sound.Play(s); }
         // 可以拿的東西自己輕輕起伏一次；減少動態時改成亮一圈
         IEnumerator RiseOnce(Transform t, Func<bool> stop) { yield return Wait(0.6f); if (stop()) yield break; if (Motion.Reduce) { Bob(t); yield return Wait(4); if (!stop()) StopBob(); yield break; } float y = t.position.y; for (float k = 0; k < 1 && !stop(); k += dt / 1.8f) { var p = t.position; p.y = y + 0.12f * Mathf.Sin(k * Mathf.PI); t.position = p; yield return null; } if (!stop()) { var p = t.position; p.y = y; t.position = p; } }
-        sealed class Hint { public Transform[] Bobs = new Transform[0]; public Func<Vector3> PointAt; public string Icon; public Func<Vector3> IconAt; public CardFan Fan; public Puppet Who; public Func<Vector3> Glow; public Ui.WorldIcon Mark; }      // Glow：不能動的東西（火堆）改成亮一圈；Mark：該點的是畫面上的圖示
+        sealed class Hint { public Transform[] Bobs = new Transform[0]; public Func<Vector3> PointAt; public string Icon; public Func<Vector3> IconAt; public Func<Vector3>[] IconsAt; public CardFan Fan; public Puppet Who; public Func<Vector3> Glow; public Ui.WorldIcon Mark; }      // Glow：不能動的東西（火堆）改成亮一圈；Mark：該點的是畫面上的圖示
         // 該點的那一樣東西動一次；減少動態時改成亮一圈。牌局裡抽牌不用（Fan）
         void Open(Hint h)
         {
             if (h.Fan != null) return; StopBob(); if (h.Mark != null) { h.Mark.Pop = 1; ui.Icon("tap_ring", h.Mark.World, 13, h.Mark.OffsetH, null, OpenGlowSec); return; }
             if (h.Glow != null) glowAt = h.Glow(); else Bob(h.Bobs[0]); openAt = SliceClock.Now;
         }
-        // 等玩家動。約 2 秒動一次、10 秒持續起伏、18 秒陌生人看或指、25 秒出現一次圖示，之後安靜；給了 giveUpSec 就由陌生人接手
-        IEnumerator WaitPlayer(Func<bool> done, Hint h, float giveUpSec = float.PositiveInfinity)
+        // 等玩家動。約 2 秒動一次、10 秒持續起伏、20 秒陌生人看或指、30 秒出現一次圖示，之後安靜；給了 giveUpSec 就由陌生人接手
+        IEnumerator WaitPlayer(string step, Func<bool> done, Hint h, float giveUpSec = float.PositiveInfinity)
         {
-            gaveUp = false; double start = SliceClock.Now; var row = logs.beats[logs.beats.Count - 1];
+            bool draw = h.Fan != null; var timer = draw ? cardHints : hints; if (!draw) timer.NewWait(); gaveUp = false; double start = SliceClock.Now; var row = logs.beats[logs.beats.Count - 1]; var top = HintLevel.None;      // 抽牌用平衡原本的 10／25／45，也不代抽
+            void Quiet() { StopBob(); if (h.Mark != null) h.Mark.Bob = false; }
+            void End(bool byStranger) { gaveUp = byStranger; if (!byStranger) { if (row.firstValidInput < 0) row.firstValidInput = SliceClock.Now; timer.ValidInput(); } Quiet(); logs.waits.Add(new SliceLogs.WaitRow { beat = row.beat, step = step, sec = Math.Round(SliceClock.Now - start, 2), hint = top.ToString(), byStranger = byStranger }); }
             while (true)
             {
-                if (done()) { if (row.firstValidInput < 0) row.firstValidInput = SliceClock.Now; hints.ValidInput(); StopBob(); if (h.Mark != null) h.Mark.Bob = false; yield break; }
-                if (SliceClock.Now - start > giveUpSec) { gaveUp = true; StopBob(); if (h.Mark != null) h.Mark.Bob = false; yield break; }
-                switch (hints.Tick(dt, true))
+                if (done()) { End(false); yield break; }
+                bool busy = !draw && (Input.Pressed || gesture != null || ui.WheelOpen || ui.PanelOpen); if (busy && timer.Idle > 0) { timer.Touch(); Quiet(); }      // 玩家在做別的事：不算發呆，60 秒也重算
+                if (timer.Idle > giveUpSec) { End(true); yield break; }
+                var level = timer.Tick(dt, !busy); if (level > top) top = level;
+                switch (level)
                 {
                     case HintLevel.Open: Open(h); break;
-                    case HintLevel.Gentle: row.hintGentle++; if (h.Fan != null) h.Fan.Bob = true; else if (h.Mark != null) { h.Mark.Bob = true; if (Motion.Reduce) Open(h); } else { Bob(h.Bobs); if (h.Glow != null) glowAt = h.Glow(); } break;
+                    case HintLevel.Gentle: row.hintGentle++; if (draw) h.Fan.Bob = true; else if (h.Mark != null) { h.Mark.Bob = true; if (Motion.Reduce) Open(h); } else { Bob(h.Bobs); if (h.Glow != null) glowAt = h.Glow(); } break;
                     case HintLevel.Point: row.hintPoint++; if (h.PointAt != null) { var w = h.Who ?? Stranger; w.Look = h.PointAt(); w.Play(Move.Point, h.PointAt()); } break;
-                    case HintLevel.Icon: row.hintIcon++; if (h.Icon != null) ui.Icon(h.Icon, h.IconAt ?? h.PointAt, 9, h.Icon == "g_point" ? new Vector2(-10, 0) : new Vector2(0, 7), null, 5).Pop = 1; break;
+                    case HintLevel.Icon: row.hintIcon++; if (h.Icon != null) foreach (var at in h.IconsAt ?? new[] { h.IconAt ?? h.PointAt }) ui.Icon(h.Icon, at, 9, h.Icon == "g_point" ? new Vector2(-10, 0) : new Vector2(0, 7), null, 5).Pop = 1; break;
                 }
                 yield return null;
             }

@@ -34,11 +34,20 @@ namespace Slice
         static readonly HintsConfig Hints = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText("Assets/_Slice/Config/slice_flow.json"))["hints"].ToObject<HintsConfig>();
         static HintLevel[] Run(HintTimer t, float sec, bool waiting = true) { var got = new List<HintLevel>(); for (float x = 0; x < sec; x += 0.1f) { var h = t.Tick(0.1f, waiting); if (h != HintLevel.None) got.Add(h); } return got.ToArray(); }
         [TestCase(2)] [TestCase(3)] [TestCase(5)] public void HintsOpenAtOnceThenComeInThreeStepsThenStayQuiet(int beat) => Assert.AreEqual(new[] { HintLevel.Open, HintLevel.Gentle, HintLevel.Point, HintLevel.Icon }, Run(new HintTimer(Hints, beat), 180));
-        [Test] public void HintsComeAtTwoTenEighteenAndTwentyFiveSeconds()
+        [Test] public void HintsComeAtTwoTenTwentyAndThirtySeconds()
         {
-            var t = new HintTimer(Hints, 2); var at = new List<int>(); for (int i = 1; i <= 1800; i++) if (t.Tick(0.1f, true) != HintLevel.None) at.Add((int)System.Math.Round(i * 0.1)); Assert.AreEqual(new[] { 2, 10, 18, 25 }, at.ToArray());
+            var t = new HintTimer(Hints, 2); var at = new List<int>(); for (int i = 1; i <= 1800; i++) if (t.Tick(0.1f, true) != HintLevel.None) at.Add((int)System.Math.Round(i * 0.1)); Assert.AreEqual(new[] { 2, 10, 20, 30 }, at.ToArray());
         }
-        [Test] public void TheFirstBeatOnlyGetsTheGentleHint() => Assert.AreEqual(new[] { HintLevel.Gentle }, Run(new HintTimer(Hints, 1), 180));
+        [Test] public void TheFirstBeatGetsNoOpeningAndNoPointing() => Assert.AreEqual(new[] { HintLevel.Gentle, HintLevel.Icon }, Run(new HintTimer(Hints, 1), 180));
+        [Test] public void AnyActionRestartsTheClockButPointingAndIconStayOncePerWait()
+        {
+            var t = new HintTimer(Hints, 2); Run(t, 35); t.Touch(); Assert.AreEqual(0, t.Idle); Assert.AreEqual(new[] { HintLevel.Open, HintLevel.Gentle }, Run(t, 180));
+            t.NewWait(); Assert.AreEqual(new[] { HintLevel.Open, HintLevel.Gentle, HintLevel.Point, HintLevel.Icon }, Run(t, 180), "the next step gets its own hints");
+        }
+        [Test] public void DrawingACardKeepsTheOldSlowerHints()
+        {
+            var t = new HintTimer(Spec.B.hints, 5); var at = new List<int>(); for (int i = 1; i <= 1800; i++) if (t.Tick(0.1f, true) != HintLevel.None) at.Add((int)System.Math.Round(i * 0.1)); Assert.AreEqual(new[] { 10, 25, 45 }, at.ToArray());
+        }
         [Test] public void HintsDoNotCountWhileOthersAct() => Assert.IsEmpty(Run(new HintTimer(Hints, 5), 60, false));
         [Test] public void InputResetsTheClockAndTheIconShowsOnlyOnce()
         {

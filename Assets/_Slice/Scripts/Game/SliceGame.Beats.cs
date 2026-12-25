@@ -14,7 +14,7 @@ namespace Slice
         IEnumerator Arrive()
         {
             Me.SetStanding(true); Idle(Me); Me.Root.position = stage.Place("spawn"); Me.Face(Vector3.zero); Me.Snap(); ui.Fade(0, 1.8f); Stranger.Look = new Vector3(0, 0.3f, 0); var walk = new Routine(Walk(Me, stage.Place("arrive"))); side.Add(walk); Side(GrandpaSpeaks());
-            AddSpot("seat_near", stage.NearMat, 10, 0.05f); AddSpot("seat_far", stage.FarMat, 10, 0.05f); bool far = false; yield return WaitPlayer(() => Clicked("seat_near") || (far = Clicked("seat_far")), new Hint { Bobs = new[] { stage.NearMat, stage.FarMat } });
+            AddSpot("seat_near", stage.NearMat, 10, 0.05f); AddSpot("seat_far", stage.FarMat, 10, 0.05f); bool far = false; yield return WaitPlayer("seat", () => Clicked("seat_near") || (far = Clicked("seat_far")), new Hint { Bobs = new[] { stage.NearMat, stage.FarMat }, Icon = "g_point", IconsAt = new Func<Vector3>[] { () => stage.NearMat.position, () => stage.FarMat.position } });      // 兩個座位一起指，不偏心
             DropSpots(); walk.Cancel(); stage.Rig.Go(far ? "far" : "sit"); sound.Near = far ? 0.55f : 1; Stranger.Look = Me.HeadAt; var seat = far ? stage.Place("farSeat") : stage.Seat(Actor.Player); var look = far ? Vector3.zero : stage.SeatLook(Actor.Player);
             yield return Walk(Me, seat); yield return SitDown(Me, seat, look); Stranger.Look = Me.HeadAt; if (!far) Stranger.Play(Move.Nod); yield return Wait(1.6f); Stranger.Look = new Vector3(0, 0.35f, 0); logs.satFar = far; flow.Sit(far);
         }
@@ -26,9 +26,9 @@ namespace Slice
         // 拍 2：點柴，再點火
         IEnumerator Firewood()
         {
-            var log = stage.Logs[2]; yield return Wait(0.6f); AddSpot("log", log, 8, 0); float limit = B("strangerTakesOverSec"); yield return WaitPlayer(() => Clicked("log"), new Hint { Bobs = new[] { log }, PointAt = () => log.position + Vector3.up * 0.1f, Icon = "g_point" }, limit); DropSpots(); if (gaveUp) { yield return StrangerAddsLog(log); yield return FireGrows(); yield break; }
+            var log = stage.Logs[2]; yield return Wait(0.6f); AddSpot("log", log, 8, 0); float limit = B("strangerTakesOverSec"); yield return WaitPlayer("log", () => Clicked("log"), new Hint { Bobs = new[] { log }, PointAt = () => log.position + Vector3.up * 0.1f, Icon = "g_point" }, limit); DropSpots(); if (gaveUp) { yield return StrangerAddsLog(log); yield return FireGrows(); yield break; }
             Me.HandR = new Vector3(0.02f, 0.42f, 0.42f); Me.HandL = new Vector3(-0.22f, 0.42f, 0.42f); yield return Slide(log, Me.Root.TransformPoint(new Vector3(-0.1f, 0.5f, 0.46f)), 0.55f, 0.15f);
-            AddSpot("fire", stage.Campfire, 14, 0.35f); yield return WaitPlayer(() => Clicked("fire"), new Hint { Bobs = new[] { log }, Glow = () => stage.Campfire.position, PointAt = () => stage.Campfire.position + Vector3.up * 0.3f, Icon = "g_give" }, limit); DropSpots(); if (gaveUp) { Idle(Me); yield return StrangerAddsLog(log); yield return FireGrows(); yield break; }
+            AddSpot("fire", stage.Campfire, 14, 0.35f); yield return WaitPlayer("fire", () => Clicked("fire"), new Hint { Bobs = new[] { log }, Glow = () => stage.Campfire.position, PointAt = () => stage.Campfire.position + Vector3.up * 0.3f, Icon = "g_give" }, limit); DropSpots(); if (gaveUp) { Idle(Me); yield return StrangerAddsLog(log); yield return FireGrows(); yield break; }
             Me.Play(Move.Toss); yield return Wait(0.25f); Me.HandL = Me.HandR = null; yield return ThrowLog(log, 0.55f); Idle(Me); yield return FireGrows();
         }
         // 沒人動，陌生人就自己添；不催、不失望
@@ -42,11 +42,12 @@ namespace Slice
         // 拍 3：擺鍋，比「詢問」，問號變成辣椒
         IEnumerator AskForChili()
         {
-            AddSpot("pot", stage.Pot, 9, 0.12f); Func<Vector3> pot = () => stage.Pot.position + Vector3.up * 0.1f; yield return WaitPlayer(() => Clicked("pot"), new Hint { Bobs = new[] { stage.Pot }, PointAt = pot, Icon = "g_point" }, B("strangerTakesOverSec"));
+            AddSpot("pot", stage.Pot, 9, 0.12f); Func<Vector3> pot = () => stage.Pot.position + Vector3.up * 0.1f; yield return WaitPlayer("pot", () => Clicked("pot"), new Hint { Bobs = new[] { stage.Pot }, PointAt = pot, Icon = "g_point" }, B("strangerTakesOverSec"));
             DropSpots(); if (gaveUp) { Stranger.Look = stage.Pot.position; Stranger.Play(Move.Give); yield return Wait(0.3f); } yield return PlacePot("potCook"); Func<Vector3> below = BelowPot; var grey = new Color(0.72f, 0.72f, 0.74f, 0.75f);
             ui.Icon("dot", below, 11, new Vector2(-6.4f, 0), Plate); ui.Icon("dot", below, 11, new Vector2(6.4f, 0), Plate); ui.Icon("w_tomato", below, 7.4f, new Vector2(-6.4f, 0), new Color(0.93f, 0.42f, 0.30f)); var q = ui.Icon("q_mark", below, 7.4f, new Vector2(6.4f, 0), grey); foreach (var i in new[] { q }) i.Pop = 1;
             yield return Wait(0.5f); AddSpot("question", () => stage.Cam.ViewportToWorldPoint((Vector3)ui.IconPos(q) + Vector3.forward * 5), 6);
-            if (!gaveUp) yield return WaitPlayer(() => gesture == "ask" || Clicked("question"), new Hint { Mark = q, PointAt = pot, Icon = "g_ask", IconAt = () => Me.HeadTop }, B("strangerOffersChiliSec")); DropSpots();
+            float limit = B(gaveUp ? "strangerContinuesSec" : "strangerOffersChiliSec"); yield return WaitPlayer("question", () => gesture == "ask" || Clicked("question"), new Hint { Mark = q, PointAt = pot, Icon = "g_ask", IconAt = () => Me.HeadTop }, limit);      // 鍋子是陌生人放的，就只留幾秒讓玩家接手，不再等 60 秒
+            DropSpots();
             if (!gaveUp) { if (gesture != "ask") { Me.Play(Move.Ask); Bubble(Me, "g_ask"); } Me.Look = Stranger.HeadAt; side.Clear(); yield return Wait(1.1f); }
             Stranger.Look = Me.HeadAt; Stranger.Play(Move.Nod); yield return Wait(1.0f); stage.Chili.gameObject.SetActive(true); stage.Chili.localScale = Vector3.zero; yield return Tween(0.35f, k => stage.Chili.localScale = Vector3.one * k); Stranger.Look = stage.Chili.position; yield return Wait(0.45f);
             Stranger.Play(Move.Give); yield return Wait(0.3f); sound.Play("item_push"); yield return Slide(stage.Chili, stage.Pot.position + new Vector3(-0.42f, 0, -0.12f), 0.8f); q.Img.texture = library.Tex("w_chili"); q.Tint = new Color(0.95f, 0.32f, 0.22f); q.Pop = 1; sound.Play("chili_on"); yield return Wait(0.35f); Moment("拍3_問號變辣椒"); yield return Wait(B("afterChiliSec")); Me.Play(Move.Nod); yield return Wait(0.7f);
@@ -98,7 +99,7 @@ namespace Slice
         IEnumerator ServeAndEat()
         {
             Idle(Me); Idle(Stranger); Stranger.Look = stage.Pot.position; var mine = stage.BowlPlayer; var his = stage.BowlStranger; var pot = stage.Pot.position + Vector3.up * 0.2f; mine.position = his.position = pot; mine.gameObject.SetActive(true); sound.Play("serve_bowl"); yield return Slide(mine, stage.Place("bowlPlayer"), 0.6f, 0.2f); his.gameObject.SetActive(true); sound.Play("serve_bowl"); yield return Slide(his, stage.Pot.position + new Vector3(0.1f, 0, -0.42f), 0.6f, 0.2f);
-            AddSpot("bowl", his, 8, 0.05f); yield return WaitPlayer(() => Clicked("bowl") || gesture == "give", new Hint { Bobs = new[] { his }, PointAt = () => his.position, Icon = "g_give" }, B("strangerServesHimselfSec")); DropSpots();
+            AddSpot("bowl", his, 8, 0.05f); yield return WaitPlayer("bowl", () => Clicked("bowl") || gesture == "give", new Hint { Bobs = new[] { his }, PointAt = () => his.position, Icon = "g_give" }, B("strangerServesHimselfSec")); DropSpots();
             if (!gaveUp) { Me.Play(Move.Give); Me.Look = Stranger.HeadAt; yield return Wait(0.35f); } sound.Play("item_push"); yield return Slide(his, stage.Place("bowlStranger"), 0.8f); Stranger.Look = Me.HeadAt; Stranger.Play(Move.Bow); yield return Wait(1.7f);
             float eat = B("eatSec"); Me.Play(Move.Eat); Stranger.Play(Move.Eat); yield return Wait(0.5f); bool shot = false; double end = SliceClock.Now + eat - 1.4f;
             while (SliceClock.Now < end) { foreach (var x in new[] { (Me, mine), (Stranger, his) }) { var c = x.Item1 == Me ? Me.HandWorld(0) + Vector3.up * 0.02f : (x.Item1.HandWorld(0) + x.Item1.HandWorld(1)) / 2 - Vector3.up * 0.03f; x.Item2.position = Vector3.Lerp(x.Item2.position, c, Ease.Follow(9, dt)); } if (!shot && end - SliceClock.Now < eat * 0.5f) { shot = true; Moment("拍4_一起吃"); } yield return null; }

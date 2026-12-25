@@ -211,17 +211,18 @@
     "grandpaLegReach": 0.78
   },
   "hints": {
-    "note": "作者 2026-12-25「照五點先改」。取代 slice_balance.json 的 hints（10／25／45 秒）；平衡確認後併回那份，這段就刪掉。都是估計",
+    "note": "作者 2026-12-25「照五點先改」，秒數和規則由平衡同日核對；手算和判斷，未經真人試玩。輪到玩家抽牌時不用這組，維持 slice_balance.json 的 10／25／45。softBeats：不先動也不指",
     "openSec": 2,
     "gentleSec": 10,
-    "strangerPointSec": 18,
-    "iconSec": 25,
-    "gentleOnlyBeats": [1]
+    "strangerPointSec": 20,
+    "iconSec": 30,
+    "softBeats": [1]
   },
   "beats": {
     "grandpaLine": "又一個不會說話的孩子……坐吧，火不挑人。",
     "grandpaLineSec": 6.0,
     "strangerTakesOverSec": 60,
+    "strangerContinuesSec": 5,
     "afterLogSec": 4.0,
     "strangerOffersChiliSec": 60,
     "afterChiliSec": 1.6,

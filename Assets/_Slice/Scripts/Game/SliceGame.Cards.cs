@@ -18,7 +18,7 @@ namespace Slice
         {
             cards = null; stage.BowlPlayer.gameObject.SetActive(false); stage.BowlStranger.gameObject.SetActive(false); stage.Tomato.gameObject.SetActive(false); stage.Chili.gameObject.SetActive(false); TidyLogs(); if ((stage.Pot.position - stage.Layout["scene"]["pot"].V3()).magnitude > 0.1f) yield return PlacePot("aside"); stage.Steam.Rate = 2;
             Stranger.Look = stage.Deck.position; Stranger.Play(Move.Give); yield return Wait(0.5f); stage.Deck.gameObject.SetActive(true); sound.Play("card_gather"); yield return Wait(0.9f); Stranger.Look = Me.HeadAt; Me.Look = Stranger.HeadAt; Stranger.Play(Move.Ask); Bubble(Stranger, "card_back", 3);
-            AddSpot("deck", stage.Deck, 8, 0.08f); ui.Show("main", true, "g_nod"); Side(MomentIn(0.6f, "拍5_邀請")); yield return WaitPlayer(() => Main || Clicked("deck") || gesture == "nod", new Hint { Bobs = new[] { stage.Deck }, PointAt = () => stage.Deck.position + Vector3.up * 0.1f, Icon = "g_nod" }, B("strangerTakesOverSec"));
+            AddSpot("deck", stage.Deck, 8, 0.08f); ui.Show("main", true, "g_nod"); Side(MomentIn(0.6f, "拍5_邀請")); yield return WaitPlayer("deck", () => Main || Clicked("deck") || gesture == "nod", new Hint { Bobs = new[] { stage.Deck }, PointAt = () => stage.Deck.position + Vector3.up * 0.1f, Icon = "g_nod" }, B("strangerTakesOverSec"));
             DropSpots(); ui.Show("main", false); if (gaveUp) { Stranger.Look = stage.Deck.position; Stranger.Play(Move.Give); yield return Wait(0.3f); PackCards(); yield return Wait(2); Idle(Stranger); flow.Complete(); yield break; }      // 沒回應就把牌收起來，不再問
             if (gesture != "nod") { Me.Play(Move.Nod); Bubble(Me, "g_nod"); } yield return Wait(0.8f);
             // 爺爺睜開眼，慢吞吞挪過來，伸手要牌
@@ -100,10 +100,10 @@ namespace Slice
         IEnumerator MyTurn(Actor from)
         {
             var t = balance.card.playerTiming; LogStep(Actor.Player, new TurnStep("turnShift", "lean", "", 0, t.turnShift)); yield return Wait(t.turnShift); CardStep = "think"; var fan = openFan = stage.Fans[from]; selected = -1; double start = SliceClock.Now; bool take = false; int before = -1; float seen = 0; var owner = stage.Cast[from];
-            yield return WaitPlayer(() =>
+            yield return WaitPlayer("draw", () =>
             {
                 int over = OverUi ? -1 : fan.HitTest(stage.Cam, Input.Pos);
-                if (Input.Pressed && !OverUi) { before = selected; if (over >= 0 && over != selected) { selected = over; sound.Play("card_touch"); hints.ValidInput(); fan.Bob = false; } else if (over < 0) selected = -1; }
+                if (Input.Pressed && !OverUi) { before = selected; if (over >= 0 && over != selected) { selected = over; sound.Play("card_touch"); cardHints.ValidInput(); fan.Bob = false; } else if (over < 0) selected = -1; }
                 else if (Input.Held && over >= 0 && before != selected) selected = over; else if (Input.Released && over >= 0 && over == before && over == selected) take = true;
                 if (Main && selected >= 0) take = true; fan.Raised = selected >= 0 ? selected : over; ui.Show("main", selected >= 0, "btn_main_draw"); if (selected >= 0 && fan.Count >= 2) { seen += dt; if (seen > 0.4f) Moment("拍5_輪到玩家"); } return take;
             }, new Hint { Fan = fan, PointAt = () => fan.Center, Who = owner, Icon = "g_point", IconAt = () => fan.Center });
