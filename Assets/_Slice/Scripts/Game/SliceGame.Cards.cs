@@ -18,7 +18,7 @@ namespace Slice
         {
             cards = null; stage.BowlPlayer.gameObject.SetActive(false); stage.BowlStranger.gameObject.SetActive(false); stage.Tomato.gameObject.SetActive(false); stage.Chili.gameObject.SetActive(false); if ((stage.Pot.position - stage.Layout["scene"]["pot"].V3()).magnitude > 0.1f) yield return PlacePot("aside"); stage.Steam.Rate = 2;
             Stranger.Look = stage.Deck.position; Stranger.Play(Move.Give); yield return Wait(0.5f); stage.Deck.gameObject.SetActive(true); sound.Play("card_gather"); yield return Wait(0.9f); Stranger.Look = Me.HeadAt; Me.Look = Stranger.HeadAt; Stranger.Play(Move.Ask); Bubble(Stranger, "card_back", 3);
-            AddSpot("deck", stage.Deck, 8, 0.08f); ui.Show("main", true, "g_nod"); yield return Wait(0.6f); Moment("拍5_邀請"); yield return WaitPlayer(() => Main || Clicked("deck") || gesture == "nod", new Hint { Bobs = new[] { stage.Deck }, PointAt = () => stage.Deck.position + Vector3.up * 0.1f, Icon = "g_nod" });
+            AddSpot("deck", stage.Deck, 8, 0.08f); ui.Show("main", true, "g_nod"); Side(MomentIn(0.6f, "拍5_邀請")); yield return WaitPlayer(() => Main || Clicked("deck") || gesture == "nod", new Hint { Bobs = new[] { stage.Deck }, PointAt = () => stage.Deck.position + Vector3.up * 0.1f, Icon = "g_nod" });
             DropSpots(); ui.Show("main", false); ui.Show("skip", false); if (gesture != "nod") { Me.Play(Move.Nod); Bubble(Me, "g_nod"); } yield return Wait(0.8f);
             // 爺爺睜開眼，慢吞吞挪過來，伸手要牌
             Grandpa.EyesClosed = false; Grandpa.Look = stage.Deck.position; yield return Wait(0.8f); var g0 = Grandpa.Root.position; var r0 = Grandpa.Root.rotation; var to = stage.SeatLook(Actor.Grandpa) - stage.Seat(Actor.Grandpa); to.y = 0; for (int i = 0; i < 3; i++) { float a = i / 3f, b = (i + 1) / 3f; yield return Tween(0.6f, k => { float t = Mathf.Lerp(a, b, k); Grandpa.Root.position = Vector3.Lerp(g0, stage.Seat(Actor.Grandpa), t) + Vector3.up * 0.05f * Mathf.Sin(k * Mathf.PI); Grandpa.Root.rotation = Quaternion.Slerp(r0, Quaternion.LookRotation(to), t); }); sound.Play("footstep"); yield return Wait(0.18f); } Grandpa.Play(Move.Give); yield return Wait(0.9f);
@@ -95,13 +95,13 @@ namespace Slice
         float thinkSec;
         IEnumerator MyTurn(Actor from)
         {
-            var t = balance.card.playerTiming; LogStep(Actor.Player, new TurnStep("turnShift", "lean", "", 0, t.turnShift)); yield return Wait(t.turnShift); CardStep = "think"; var fan = openFan = stage.Fans[from]; selected = -1; double start = SliceClock.Now; bool take = false; int before = -1; bool shot = false; var owner = stage.Cast[from];
+            var t = balance.card.playerTiming; LogStep(Actor.Player, new TurnStep("turnShift", "lean", "", 0, t.turnShift)); yield return Wait(t.turnShift); CardStep = "think"; var fan = openFan = stage.Fans[from]; selected = -1; double start = SliceClock.Now; bool take = false; int before = -1; float seen = 0; var owner = stage.Cast[from];
             yield return WaitPlayer(() =>
             {
                 int over = OverUi ? -1 : fan.HitTest(stage.Cam, Input.Pos);
                 if (Input.Pressed && !OverUi) { before = selected; if (over >= 0 && over != selected) { selected = over; sound.Play("card_touch"); hints.ValidInput(); fan.Bob = false; } else if (over < 0) selected = -1; }
                 else if (Input.Held && over >= 0 && before != selected) selected = over; else if (Input.Released && over >= 0 && over == before && over == selected) take = true;
-                if (Main && selected >= 0) take = true; fan.Raised = selected >= 0 ? selected : over; ui.Show("main", selected >= 0, "btn_main_draw"); if (!shot && selected >= 0 && fan.Count >= 2) { shot = true; Moment("拍5_輪到玩家"); } return take;
+                if (Main && selected >= 0) take = true; fan.Raised = selected >= 0 ? selected : over; ui.Show("main", selected >= 0, "btn_main_draw"); if (selected >= 0 && fan.Count >= 2) { seen += dt; if (seen > 0.4f) Moment("拍5_輪到玩家"); } return take;
             }, new Hint { Fan = fan, PointAt = () => fan.Center, Who = owner, Icon = "g_point", IconAt = () => fan.Center });
             thinkSec = (float)(SliceClock.Now - start); ui.Show("main", false); openFan = null; int i = Mathf.Clamp(selected, 0, fan.Count - 1); CardStep = "pull"; sound.Play("card_pull"); var fly = TakeCard(from, i); cards.Draw(i); yield return Fly(fly, () => HandSpot(Me), stage.Cam.transform.rotation, CardSize(9, HandSpot(Me)), t.pull, 0.1f); CardStep = "quiet"; yield return Wait(t.quiet); yield return PlaceCard(Actor.Player, t, fly);
         }
@@ -129,7 +129,7 @@ namespace Slice
         IEnumerator FinishGame()
         {
             var c = balance.card; var e = cards.End(); LogShow(e); logs.loser = Stage.Key(e.Loser); logs.cardsEndedAt = SliceClock.Now; CardStep = "flip"; foreach (var f in stage.Fans.Values) f.Open = 0; hand.MyTurn = false; var loser = stage.Cast[e.Loser]; foreach (var p in stage.Cast.Values) { int h = p.CardHand; Idle(p); p.CardHand = h; if (h >= 0) HoldCards(p); p.Lean = 4; p.Look = loser.HeadAt; }
-            var held = HandSpot(loser) - stage.Cam.transform.forward * 0.6f; if (e.Loser == Actor.Player) held = stage.Cam.ViewportToWorldPoint(new Vector3(0.5f, 0.24f, 6.5f)); Func<Vector3> show = () => held; var q = TakeCard(e.Loser, 0); sound.Play("card_flip"); GhostShown = true; yield return Fly(q, show, stage.Cam.transform.rotation, CardSize(11, held), 0.8f, 0.15f, "card_large_joker"); Moment("拍5_翻牌"); yield return Wait(c.endFlipSec - 0.8f);
+            var held = HandSpot(loser) - stage.Cam.transform.forward * 1.3f; if (e.Loser == Actor.Player) held = stage.Cam.ViewportToWorldPoint(new Vector3(0.5f, 0.24f, 6.5f)); Func<Vector3> show = () => held; var q = TakeCard(e.Loser, 0); sound.Play("card_flip"); GhostShown = true; yield return Fly(q, show, stage.Cam.transform.rotation, CardSize(11, held), 0.8f, 0.15f, "card_large_joker"); Moment("拍5_翻牌"); yield return Wait(c.endFlipSec - 0.8f);
             foreach (var p in stage.Cast.Values) { p.CardHand = -1; Idle(p); p.Look = loser.HeadAt; } CardStep = "reaction"; loser.Play(loser == Grandpa ? Move.Nod : Move.Wry); loser.Look = q.position; yield return Wait(0.9f); foreach (var p in stage.Cast.Values) if (p != loser && p != Grandpa) p.Play(Move.Laugh); yield return Wait(0.6f); Moment("拍5_苦笑"); yield return Wait(c.endReactionSec - 1.5f);
             CardStep = "collect"; PackCards(); foreach (var p in stage.Cast.Values) { p.Look = stage.Pile.position; if (p != Grandpa) p.Play(Move.Give); } yield return Wait(c.endCollectSec); foreach (var p in stage.Cast.Values) Idle(p); CardStep = "";
         }

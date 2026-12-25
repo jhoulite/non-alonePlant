@@ -26,7 +26,8 @@ namespace Slice
         readonly Rig sit, stand; Rig rig; readonly Material body, hand; readonly System.Random blink;
 
         // 目標姿勢
-        public float Lean, Roll, Yaw; public Vector3? Look; public Vector3? HandL, HandR; public bool EyesClosed; public float Follow = 5; public int CardHand = -1;      // CardHand：0 左 1 右 -1 沒拿牌
+        public float Lean, Roll, Yaw; public Vector3? Look; public Vector3? HandL, HandR; public bool EyesClosed; public void ResetBlink() { blinkUntil = 0; nextBlink = 2 + (int)Actor; }
+        public float EyesOpen => rig.eyes.localScale.y; public float Follow = 5; public int CardHand = -1;      // CardHand：0 左 1 右 -1 沒拿牌
         // 目前值
         float lean, roll, yaw; Quaternion headRot; readonly Vector3[] handAt = new Vector3[2]; readonly float[] handW = new float[2]; double nextBlink, blinkUntil;
         Move move; float moveT; Vector3 moveAt; float walk, walkW; public float WalkSpeed;

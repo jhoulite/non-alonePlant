@@ -16,8 +16,8 @@ namespace Slice
         public static SliceGame Instance { get; private set; }
 
         Balance balance; JToken F; Stage stage; Ui ui; SliceAudio sound; FirePower power; PlayerHandView hand; SliceFlow flow; SliceLogs logs; HintTimer hints; System.Random rng;
-        public readonly SliceInput Input = new SliceInput(); public AutoPlayer Auto; public SliceFlow Flow => flow; public SliceLogs Logs => logs; public Stage Stage => stage; public SliceAudio Sound => sound; public Ui Ui => ui;
-        Routine main; readonly List<Routine> side = new List<Routine>(); float dt; bool focusLost, gaveUp, over; int volume = 2; string clicked, gesture; bool wheelDrag; public string LastLog; public int Steps = 1; public bool Hold; public string Doing = ""; public Actor CurrentDrawer { get; private set; } public float LeaveLimit => balance.check.leaveResponseSec;
+        public readonly SliceInput Input = new SliceInput(); [NonSerialized] public AutoPlayer Auto; public SliceFlow Flow => flow; public SliceLogs Logs => logs; public Stage Stage => stage; public SliceAudio Sound => sound; public Ui Ui => ui;
+        Routine main; readonly List<Routine> side = new List<Routine>(); float dt; bool focusLost, gaveUp, over; int volume = 2; string clicked, gesture; bool wheelDrag; public string LastLog; public int Steps = 1; public bool Hold; [NonSerialized] public AutoSuite Suite; public string Doing = ""; public Actor CurrentDrawer { get; private set; } public float LeaveLimit => balance.check.leaveResponseSec;
         Puppet Me => stage.Cast[Actor.Player]; Puppet Stranger => stage.Cast[Actor.Stranger]; Puppet Grandpa => stage.Cast[Actor.Grandpa];
 
         void Awake()
@@ -32,7 +32,7 @@ namespace Slice
         {
             main?.Cancel(); side.Clear(); foreach (var q in loose.Concat(gathering)) if (q != null) Destroy(q.gameObject); loose.Clear(); gathering.Clear(); bobs.Clear(); spots.Clear(); ui.ClearIcons(); ui.HideAll(); ui.Line(null); stage.Reset(); stage.ClearPile(); stage.Steam.Clear(); sound.StopSfx(); hand.Set(new int[0]); hand.Visible = false; over = false; focusLost = false; cards = null; GhostShown = false; CardStep = ""; Doing = "";
             SliceClock.Reset(); flow = new SliceFlow(); rng = new System.Random(seed); logs = new SliceLogs { seed = seed }; stage.Light.SetDark(Dusk(from), true); sound.Near = 0.3f; stage.Pot.position = stage.Place("potStart"); stage.Tomato.position = stage.Place("tomato"); stage.Chili.position = stage.Place("chili"); stage.Keepsake.position = stage.Place("keepsakeStart"); for (int i = 0; i < 3; i++) stage.Logs[i].position = stage.Place("logs") + new Vector3(i == 2 ? 0 : (i - 0.5f) * 0.14f, i == 2 ? 0.095f : 0, 0.02f * i);
-            foreach (var p in stage.Cast.Values) { p.Root.gameObject.SetActive(true); p.Shadow.gameObject.SetActive(true); p.SetStanding(false); p.WalkSpeed = 0; p.StopMove(); p.EyesClosed = false; p.CardHand = -1; p.Root.position = stage.Seat(p.Actor); p.Face(stage.SeatLook(p.Actor)); Idle(p); }
+            foreach (var p in stage.Cast.Values) { p.Root.gameObject.SetActive(true); p.Shadow.gameObject.SetActive(true); p.SetStanding(false); p.WalkSpeed = 0; p.StopMove(); p.ResetBlink(); p.EyesClosed = false; p.CardHand = -1; p.Root.position = stage.Seat(p.Actor); p.Face(stage.SeatLook(p.Actor)); Idle(p); }
             Grandpa.Root.position = stage.Place("grandpaDoze"); Grandpa.Face(Vector3.zero); Grandpa.EyesClosed = true; stage.Rig.Cut("walk"); ui.Fade(1, 0.01f); ui.Show("leave", true); ui.Show("settings", true); ui.Show("gesture", true);
             if (from > Beat.Arrive) { flow.Sit(far); while (flow.Current < from) flow.Complete(); if (far) { Me.Root.position = stage.Place("farSeat"); Me.Face(Vector3.zero); } stage.Rig.Cut(far ? "far" : "sit"); sound.Near = far ? 0.55f : 1; ui.Fade(0, 0.3f); }
             foreach (var p in stage.Cast.Values) p.Snap(); main = new Routine(Play());
@@ -128,17 +128,19 @@ namespace Slice
                 var b = flow.Current; hints = new HintTimer(balance.hints, (int)b); logs.beats.Add(new SliceLogs.BeatRow { beat = (int)b, start = SliceClock.Now }); stage.Light.SetDark(Dusk(b)); stage.Rig.Go(b == Beat.Arrive ? "walk" : b == Beat.Farewell ? flow.Far ? "farewellFar" : "farewell" : flow.Far ? "far" : "sit"); ui.Show("skip", flow.CanSkip); Doing = b.ToString();
                 yield return b == Beat.Arrive ? Arrive() : b == Beat.Farewell ? Farewell() : flow.Far ? FarBeat(b) : b == Beat.Firewood ? Firewood() : b == Beat.Ask ? AskForChili() : b == Beat.Cook ? CookTogether() : CardTable(); CloseBeat(false);
             }
-            over = true; ui.HideAll(); LastLog = logs.Save(LogDir); Auto?.Finished();
+            over = true; ui.HideAll(); LastLog = logs.Save(Auto == null ? LogDir : Path.Combine(LogDir, "自動試玩")); Auto?.Finished();
         }
         public static string LogDir => Path.Combine(Application.persistentDataPath, "SliceLogs");
         void CloseBeat(bool skipped) { var r = logs.beats[logs.beats.Count - 1]; if (r.end > 0) return; r.end = SliceClock.Now; r.skipped = skipped; r.longPauses = hints.LongPauses(balance.log.longPauseSec); }
 
-        void Interrupt() { main.Cancel(); side.Clear(); sound.StopSfx(); ui.ClearIcons(); ui.Line(null); ui.Show("main", false); ui.WheelOpen = ui.PanelOpen = false; spots.Clear(); StopBob(); openFan = null; foreach (var p in stage.Cast.Values) p.StopMove(); }
+        void Interrupt() { main.Cancel(); NextTap = -1; side.Clear(); sound.StopSfx(); ui.ClearIcons(); ui.Line(null); ui.Show("main", false); ui.WheelOpen = ui.PanelOpen = false; spots.Clear(); StopBob(); openFan = null; foreach (var p in stage.Cast.Values) p.StopMove(); }
         void Skip() { if (!flow.CanSkip) return; Interrupt(); CloseBeat(true); var from = flow.Current; if (from == Beat.Cards) PackCards(); foreach (var p in stage.Cast.Values) Idle(p); flow.Skip(); if (from == Beat.Firewood) foreach (var l in stage.Logs) if (l.position.y > 0.3f) l.gameObject.SetActive(false); main = new Routine(Play()); }
         void Leave()
         {
             if (flow.PlayerLeft || flow.Current >= Beat.Ended) return; Interrupt(); CloseBeat(false); logs.leaveBeat = (int)flow.Current; logs.leaveTime = SliceClock.Now; if (cards != null && !cards.Over) LogShow(cards.Leave()); PackCards();
-            foreach (var p in stage.Cast.Values) if (p.WalkSpeed <= 0 || p == Me) Idle(p); Me.WalkSpeed = 0; flow.Leave(); main = new Routine(Play());
+            foreach (var p in stage.Cast.Values) if (p.WalkSpeed <= 0 || p == Me) Idle(p); Me.WalkSpeed = 0; flow.Leave(); Side(LeaveMoment(logs.leaveBeat)); main = new Routine(Play());
+        }
+        IEnumerator LeaveMoment(int beat) { yield return Wait(0.45f); Moment("拍" + beat + "_離開當下");
         }
 
         // ---- 小工具 ----
@@ -185,6 +187,7 @@ namespace Slice
             var from = p.Root.position; var r0 = p.Root.rotation; var d = look - seat; d.y = 0; var r1 = Quaternion.LookRotation(d); yield return Tween(0.45f, k => { p.Root.position = Vector3.Lerp(from, seat, k); p.Root.rotation = Quaternion.Slerp(r0, r1, k); }); p.Lean = 38; p.Follow = 9; yield return Wait(0.28f); sound.Play("sit_down"); p.SetStanding(false); p.Follow = 5; Idle(p); yield return Wait(0.5f);
         }
         IEnumerator StandUp(Puppet p) { if (p.Standing) yield break; p.HandL = p.HandR = null; p.CardHand = -1; p.Lean = 36; p.Roll = 0; p.Yaw = 0; p.Follow = 12; yield return Wait(0.3f); p.SetStanding(true); p.Lean = 0; p.Follow = 5; yield return Wait(0.35f); }
+        IEnumerator MomentIn(float sec, string name) { yield return Wait(sec); Moment(name); }
         void Moment(string name) => Auto?.OnMoment(name);
     }
 }

@@ -26,7 +26,7 @@ namespace Slice
         // 拍 2：點柴，再點火
         IEnumerator Firewood()
         {
-            var log = stage.Logs[2]; AddSpot("log", log, 8, 0); yield return Wait(0.6f); yield return WaitPlayer(() => Clicked("log"), new Hint { Bobs = stage.Logs.ToArray() });
+            var log = stage.Logs[2]; yield return Wait(0.6f); AddSpot("log", log, 8, 0); yield return WaitPlayer(() => Clicked("log"), new Hint { Bobs = stage.Logs.ToArray() });
             DropSpots(); Me.HandR = new Vector3(0.02f, 0.42f, 0.42f); Me.HandL = new Vector3(-0.22f, 0.42f, 0.42f); yield return Slide(log, Me.Root.TransformPoint(new Vector3(-0.1f, 0.5f, 0.46f)), 0.55f, 0.15f);
             AddSpot("fire", stage.Campfire, 14, 0.35f); yield return WaitPlayer(() => Clicked("fire"), new Hint { Bobs = new[] { log } }); DropSpots(); ui.Show("skip", false); Me.Play(Move.Toss); yield return Wait(0.25f); Me.HandL = Me.HandR = null; yield return ThrowLog(log, 0.55f); Idle(Me);
             yield return Wait(0.8f); Stranger.Look = Me.HeadAt; yield return Wait(0.5f); Stranger.Play(Move.Nod); yield return Wait(0.45f); Moment("拍2_火變旺_陌生人點頭"); yield return Wait(B("afterLogSec")); Stranger.Look = new Vector3(0, 0.35f, 0); flow.Complete();
@@ -38,8 +38,8 @@ namespace Slice
         {
             AddSpot("pot", stage.Pot, 9, 0.12f); Func<Vector3> pot = () => stage.Pot.position + Vector3.up * 0.1f; yield return WaitPlayer(() => Clicked("pot"), new Hint { Bobs = new[] { stage.Pot }, PointAt = pot, Icon = "g_point" });
             DropSpots(); yield return PlacePot("potCook"); var above = new Func<Vector3>(() => stage.Pot.position + Vector3.up * 0.42f); var grey = new Color(0.72f, 0.72f, 0.74f, 0.75f);
-            ui.Icon("dot", above, 11, new Vector2(-6.4f, 5), new Color(0.10f, 0.09f, 0.09f, 0.72f)); ui.Icon("dot", above, 11, new Vector2(6.4f, 5), new Color(0.10f, 0.09f, 0.09f, 0.72f)); ui.Icon("face_1_tomato", above, 7.4f, new Vector2(-6.4f, 5), new Color(0.93f, 0.42f, 0.30f)).Img.texture = library.Tex("w_tomato"); var q = ui.Icon("q_mark", above, 7.4f, new Vector2(6.4f, 5), grey); foreach (var i in new[] { q }) i.Pop = 1;
-            AddSpot("question", () => stage.Cam.ViewportToWorldPoint((Vector3)ui.IconPos(q) + Vector3.forward * 5), 6); yield return Wait(0.5f);
+            ui.Icon("dot", above, 11, new Vector2(-6.4f, 5), new Color(0.10f, 0.09f, 0.09f, 0.9f)); ui.Icon("dot", above, 11, new Vector2(6.4f, 5), new Color(0.10f, 0.09f, 0.09f, 0.9f)); ui.Icon("face_1_tomato", above, 7.4f, new Vector2(-6.4f, 5), new Color(0.93f, 0.42f, 0.30f)).Img.texture = library.Tex("w_tomato"); var q = ui.Icon("q_mark", above, 7.4f, new Vector2(6.4f, 5), grey); foreach (var i in new[] { q }) i.Pop = 1;
+            yield return Wait(0.5f); AddSpot("question", () => stage.Cam.ViewportToWorldPoint((Vector3)ui.IconPos(q) + Vector3.forward * 5), 6);
             yield return WaitPlayer(() => gesture == "ask" || Clicked("question"), new Hint { Bobs = new[] { stage.Tomato }, PointAt = pot, Icon = "g_ask", IconAt = () => Me.HeadTop }, B("strangerOffersChiliSec")); DropSpots(); ui.Show("skip", false);
             if (!gaveUp) { if (gesture != "ask") { Me.Play(Move.Ask); Bubble(Me, "g_ask"); } Me.Look = Stranger.HeadAt; side.Clear(); yield return Wait(1.1f); }
             Stranger.Look = Me.HeadAt; Stranger.Play(Move.Nod); yield return Wait(1.0f); stage.Chili.gameObject.SetActive(true); stage.Chili.localScale = Vector3.zero; yield return Tween(0.35f, k => stage.Chili.localScale = Vector3.one * k); Stranger.Look = stage.Chili.position; yield return Wait(0.45f);
@@ -58,7 +58,7 @@ namespace Slice
             if ((stage.Pot.position - stage.Place("potCook")).magnitude > 0.1f) yield return PlacePot("potCook"); if (stage.Tomato.gameObject.activeSelf) { stage.Chili.gameObject.SetActive(true); yield return IntoPot(); } stage.Soup.gameObject.SetActive(true);
             sound.Bubble(true); Stranger.Look = Me.Look = stage.Pot.position + Vector3.up * 0.2f; Stranger.Lean = 16; Stranger.HandR = new Vector3(0.16f, 0.34f, 0.5f); Me.HandR = new Vector3(0.05f, 0.36f, 0.46f); Me.Lean = 9;
             var cfg = balance.rhythm; var s = new RhythmSession(cfg); double beat = s.BeatSec, phrase = beat * cfg.beatsPerPhrase, lead = cfg.leadInBeats * beat; Func<Vector3> above = () => stage.Pot.position + Vector3.up * 0.42f; int n = cfg.beatsPerPhrase;
-            var back = Enumerable.Range(0, n).Select(i => ui.Icon("dot", above, 6.4f, new Vector2((i - (n - 1) / 2f) * 7.6f, 7), new Color(0.10f, 0.09f, 0.09f, 0.66f))).ToArray(); var mark = Enumerable.Range(0, n).Select(i => ui.Icon("tap_ring", above, 5.2f, new Vector2((i - (n - 1) / 2f) * 7.6f, 7))).ToArray();
+            var back = Enumerable.Range(0, n).Select(i => ui.Icon("dot", above, 6.4f, new Vector2((i - (n - 1) / 2f) * 7.6f, 7), new Color(0.10f, 0.09f, 0.09f, 0.85f))).ToArray(); var mark = Enumerable.Range(0, n).Select(i => ui.Icon("tap_ring", above, 5.2f, new Vector2((i - (n - 1) / 2f) * 7.6f, 7))).ToArray();
             AddSpot("tap_pot", stage.Pot, 16, 0.12f); var hers = new Color(1, 0.70f, 0.38f); var mine = new Color(0.98f, 0.95f, 0.88f); double start = SliceClock.Music + 0.2 + lead; focusLost = false; bool shot = false;
             for (int r = 0; r < s.RoundCount; r++)
             {

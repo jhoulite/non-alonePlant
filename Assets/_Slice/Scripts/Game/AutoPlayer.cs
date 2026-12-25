@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Slice
 {
-    public enum Route { Full, Far, LeaveCards, Idle }
+    public enum Route { Full, Far, LeaveCards, Idle, Skip, Join }
 
     // 自動試玩：只移動滑鼠位置、按左鍵，走的是和玩家一樣的輸入。
     public sealed class AutoPlayer
@@ -19,18 +19,20 @@ namespace Slice
         string Choose(Dictionary<string, Vector2> t)
         {
             if (LeaveAt != null && LeftAt < 0 && Stage() == LeaveAt && t.ContainsKey("btn:leave")) return "btn:leave";
-            if (route == Route.Idle || LeftAt >= 0) return null; if (route == Route.Far) return t.ContainsKey("seat_far") ? "seat_far" : null;
+            if (route == Route.Idle || LeftAt >= 0) return null; if (route == Route.Far) return t.ContainsKey("seat_far") ? "seat_far" : null; if (route == Route.Join && t.ContainsKey("seat_far")) return "seat_far"; if (route == Route.Join && game.Flow.Far) return game.Flow.Current >= Beat.Cook && t.ContainsKey("seat_near") ? "seat_near" : null; if (route == Route.Skip && t.ContainsKey("btn:skip")) return "btn:skip";
             if (t.ContainsKey("wheel:ask")) return "wheel:ask"; if (t.ContainsKey("question")) return "btn:gesture"; foreach (var n in Order) if (t.ContainsKey(n)) return n;
             var cards = t.Keys.Where(k => k.StartsWith("card:")).ToArray(); if (cards.Length > 0) return t.ContainsKey("btn:main") ? "btn:main" : cards[rng.Next(cards.Length)]; return t.ContainsKey("btn:main") ? "btn:main" : null;
         }
         string Stage() => game.Flow.Current == Beat.Cook ? "cook:" + game.Doing : game.Flow.Current == Beat.Cards ? "cards:" + (game.CardStep == "" ? "table" : (game.CurrentDrawer == Actor.Player && game.CardStep == "think" ? "myturn" : game.CardStep)) : game.Flow.Current.ToString();
 
+        int ticks, shut; public float ShutRatio => ticks == 0 ? 0 : shut / (float)ticks;
         public void Tick(float dt)
         {
+            ticks++; if (game.Stage.Cast[Actor.Stranger].EyesOpen < 0.3f) shut++;
             if (LeftAt >= 0 && StoodAt < 0 && game.Stage.Cast[Actor.Player].Standing) StoodAt = SliceClock.Now;
             if (phase == 1) { game.Input.Script(at, true); phase = 2; return; } if (phase == 2) { game.Input.Script(at, false); phase = 0; return; } game.Input.Script(at, false);
-            if (LeaveAt == null || LeftAt >= 0) if (game.NextTap > 0) { if (SliceClock.Music >= game.NextTap + jitter) { at = game.Targets()["tap_pot"]; jitter = (rng.NextDouble() - 0.5) * 0.16; Clicks.Add("tap_pot"); Press(); } return; }
-            if (game.Flow.Current == Beat.Arrive && SliceClock.Now < 6.2 && LeaveAt == null) return; var t = game.Targets(); bool leaveNow = LeaveAt != null && LeftAt < 0 && Stage() == LeaveAt; if (SliceClock.Now < next && !leaveNow) return; var g = Choose(t); if (g == null) return; at = t[g]; Clicks.Add(g); next = SliceClock.Now + (g.StartsWith("card") ? 0.9 : 1.3); if (g == "btn:leave") LeftAt = SliceClock.Now; Press();
+            bool leaveNow = LeaveAt != null && LeftAt < 0 && Stage() == LeaveAt; if (!leaveNow && LeftAt < 0 && route != Route.Idle && game.NextTap > 0) { if (SliceClock.Music >= game.NextTap + jitter) { at = game.Targets()["tap_pot"]; jitter = (rng.NextDouble() - 0.5) * 0.16; Clicks.Add("tap_pot"); Press(); } return; }
+            if (game.Flow.Current == Beat.Arrive && SliceClock.Now < 6.2 && LeaveAt == null) return; var t = game.Targets(); if (SliceClock.Now < next && !leaveNow) return; var g = Choose(t); if (g == null) return; at = t[g]; Clicks.Add(g); next = SliceClock.Now + (g.StartsWith("card") ? 0.9 : 1.3); if (g == "btn:leave") LeftAt = SliceClock.Now; Press();
         }
         double jitter; void Press() { game.Input.Script(at, false); phase = 1; }
         public void OnMoment(string name) { if (outDir == null || Shots.Contains(name)) return; Shots.Add(name); game.StartCoroutine(Capture(name)); }
