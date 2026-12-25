@@ -1,0 +1,35 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+
+namespace Slice
+{
+    // 連續跑很多次自動試玩並檢查結果。只在檢查時用。
+    public sealed class AutoSuite
+    {
+        public sealed class Job { public Route Route; public Beat From; public string LeaveAt; public int Seed; public string Shots; }
+        static readonly HashSet<string> Quiet = new HashSet<string> { "card_gather", "footstep", "keepsake_down", "ui_tap", "sit_down" };      // 離開之後只准出現這些聲音
+        readonly SliceGame game; readonly Queue<Job> jobs; Job now; int soundsBefore; public readonly List<string> Results = new List<string>(), Logs = new List<string>(); public bool Done; public int Failed;
+
+        public AutoSuite(SliceGame game, IEnumerable<Job> jobs, int steps) { this.game = game; this.jobs = new Queue<Job>(jobs); game.Steps = steps; Next(); }
+        public static List<Job> LeaveEverywhere() => new[] { "Arrive", "Firewood", "Ask", "cook:lead", "cook:stranger", "cook:response", "cook:serve", "cards:table", "cards:turnShift", "cards:think", "cards:reach", "cards:hold", "cards:pull", "cards:quiet", "cards:place", "cards:myturn", "cards:flip", "Farewell" }
+            .Select((s, i) => new Job { Route = Route.LeaveCards, LeaveAt = s, Seed = 100 + i, From = s.StartsWith("cook") ? Beat.Cook : s.StartsWith("cards") ? Beat.Cards : (Beat)System.Enum.Parse(typeof(Beat), s) }).ToList();
+
+        void Next()
+        {
+            if (jobs.Count == 0) { Done = true; return; } now = jobs.Dequeue(); game.Hold = false; game.Sound.Played.Clear();
+            game.Auto = new AutoPlayer(game, now.Route, now.Shots) { LeaveAt = now.LeaveAt, OnFinished = Check }; game.Restart(now.From, now.Seed);
+        }
+        void Check()
+        {
+            var a = game.Auto; var log = game.Logs; var bad = new List<string>(); string name = now.Route + (now.LeaveAt == null ? "" : " leave@" + now.LeaveAt) + " seed" + now.Seed; Logs.Add(game.LastLog);
+            if (game.Flow.Current != Beat.Ended) bad.Add("did not end"); if (log.beats.Last().beat != 6) bad.Add("last beat " + log.beats.Last().beat); if (!File.Exists(game.LastLog)) bad.Add("no log");
+            if (now.LeaveAt != null)
+            {
+                if (a.LeftAt < 0) bad.Add("never left"); else { double wait = a.StoodAt - a.LeftAt; if (now.LeaveAt != "Arrive" && (a.StoodAt < 0 || wait > game.LeaveLimit)) bad.Add("stood after " + wait.ToString("0.00")); var after = game.Sound.Played.Where(p => p.time > a.LeftAt + 0.02).Select(p => p.name).Distinct().Where(n => !Quiet.Contains(n)).ToArray(); if (after.Length > 0) bad.Add("sounds after leaving: " + string.Join(",", after)); }
+                bool cards = now.LeaveAt.StartsWith("cards:") && now.LeaveAt != "cards:table" && now.LeaveAt != "cards:flip"; if (cards && (log.cardShow.Count == 0 || log.cardShow.Last().type != "dissolved")) bad.Add("no dissolved"); if (now.LeaveAt != "cards:flip" && game.GhostShown) bad.Add("ghost shown"); if (log.leaveBeat < 0) bad.Add("leave not logged");
+            }
+            if (bad.Count > 0) Failed++; Results.Add((bad.Count == 0 ? "ok   " : "FAIL ") + name + (bad.Count == 0 ? "" : " : " + string.Join("; ", bad))); Next();
+        }
+    }
+}

@@ -124,17 +124,79 @@ def blanket():
     return m
 
 def smoke():
-    # 粗細一致的細帶，S 形彎兩次，頂端捲成開口的圈；從一小截橫放的熄滅木柴升起
-    m = Mask(); r = 3.9
-    m.taper([(48, 80), (26, 68), (34, 58), (50, 53)], lambda t: r)
-    m.taper([(50, 53), (72, 46), (72, 34), (60, 27)], lambda t: r)
-    cx, cy, R = 50.0, 20.5, 11.8
-    for i in range(241):
-        a = math.radians(33 - 285 * i / 240)
-        m.ell(cx + R * math.cos(a), cy + R * math.sin(a), r)
-    m.rrect(20, 82, 80, 96, 6.5)
-    m.ell(73, 89, 4.2, 4.6, v=0)
+    # UIUX 2026-12-25 第二輪：兩縷一高一低的細煙，平緩的 S，頂端慢慢變細消失，不捲圈；木柴約圖案寬的八成
+    m = Mask()
+    def wisp(x, top, bottom, sway, r):
+        h = bottom - top; mid = bottom - h * 0.48
+        m.taper([(x, bottom), (x - sway, bottom - h * 0.16), (x - sway, bottom - h * 0.32), (x, mid)], lambda t: r * (1 - 0.18 * t))
+        m.taper([(x, mid), (x + sway, mid - h * 0.16), (x + sway * 0.9, mid - h * 0.36), (x + sway * 0.1, top)], lambda t: r * 0.82 * (1 - t) ** 0.75 + 0.35)
+    wisp(38, 5, 78, 13, 4.6)
+    wisp(65, 33, 78, 10, 4.2)
+    m.rrect(10, 80, 90, 95, 7)
+    m.ell(82, 87.5, 4.0, 4.6, v=0)
     return m
+
+
+# 手勢與提示（切片暫用，UIUX 還沒看過）
+def q_mark():
+    m = Mask()
+    m.taper([(27, 33), (27, 4), (76, 4), (74, 34)], lambda t: 7.2)
+    m.taper([(74, 34), (72, 50), (50, 48), (50, 67)], lambda t: 7.2)
+    m.ell(50, 87, 8.6)
+    return m
+
+def g_nod():     # 點頭：頭往下，旁邊一個往下的箭頭
+    m = Mask(); m.ell(38, 34, 23); m.rrect(12, 64, 64, 92, 14)
+    m.line(82, 16, 82, 50, 8); m.poly([(82, 72), (67, 46), (97, 46)])
+    return m
+
+def g_point():   # 指：握拳伸出食指
+    m = Mask(); m.rrect(8, 36, 56, 82, 14); m.line(44, 44, 90, 44, 13); m.line(28, 40, 42, 24, 12)
+    for y in (58, 70): m.rrect(34, y - 1.4, 58, y + 1.4, 1, v=0)
+    return m
+
+def g_give():    # 遞：攤平的手，上面的東西往外送
+    m = Mask(); m.taper([(8, 66), (28, 86), (62, 88), (92, 66)], lambda t: 7.5); m.ell(34, 48, 15)
+    m.line(56, 48, 76, 48, 8); m.poly([(96, 48), (72, 33), (72, 63)])
+    return m
+
+def g_ask():     # 詢問：歪著的頭，旁邊一個小問號
+    m = Mask(); m.ell(35, 42, 22); m.line(26, 74, 44, 82, 27)
+    m.taper([(68, 24), (68, 6), (95, 6), (93, 25)], lambda t: 4.6); m.taper([(93, 25), (92, 34), (81, 33), (81, 43)], lambda t: 4.6); m.ell(81, 56, 5.4)
+    return m
+
+def g_bow():     # 鞠躬：側面，上身往前彎
+    m = Mask(); m.ell(78, 42, 13); m.line(60, 38, 34, 44, 17); m.line(32, 46, 34, 90, 13)
+    m.line(56, 44, 62, 64, 8)
+    return m
+
+def g_smile():
+    m = Mask(); m.ell(50, 50, 42); m.ell(35, 40, 5.4, 7, v=0); m.ell(65, 40, 5.4, 7, v=0)
+    m.taper([(28, 58), (36, 80), (64, 80), (72, 58)], lambda t: 4.2, v=0)
+    return m
+
+def b_skip():    # 往下一段
+    m = Mask()
+    for x in (22, 54):
+        m.line(x, 22, x + 24, 50, 10); m.line(x + 24, 50, x, 78, 10)
+    return m
+
+def tap_ring():  # 提示與節奏用的圓圈
+    m = Mask(); m.ell(50, 50, 48); m.ell(50, 50, 39, v=0)
+    return m
+
+def dot():
+    m = Mask(); m.ell(50, 50, 46)
+    return m
+
+
+def soft_blob():
+    # 腳下淡影、蒸氣、火光暈共用的柔邊圓
+    n = 128; im = Image.new("L", (n, n), 0); px = im.load()
+    for y in range(n):
+        for x in range(n):
+            d = math.hypot(x - n / 2 + .5, y - n / 2 + .5) / (n / 2); t = max(0.0, 1 - d); px[x, y] = round(255 * t * t * (3 - 2 * t))
+    out = Image.new("RGBA", (n, n), (255, 255, 255, 0)); out.putalpha(im); out.save(os.path.join(OUT, "soft_blob.png"))
 
 
 # 按鈕圖示
@@ -193,6 +255,13 @@ for n, f in faces:
 smoke().save("face_joker", CREAM)
 for n, f in (("leave", b_leave), ("settings", b_settings), ("gesture", b_gesture), ("main_draw", b_draw)):
     f().save("btn_" + n, CREAM)
+WHITE = (255, 255, 255)
+extra = [("g_nod", g_nod), ("g_point", g_point), ("g_give", g_give), ("g_ask", g_ask), ("g_bow", g_bow), ("g_smile", g_smile), ("btn_skip", b_skip), ("q_mark", q_mark), ("tap_ring", tap_ring), ("dot", dot)]
+for n, f in extra:
+    f().save(n, WHITE)
+for n, f in (("tomato", tomato), ("chili", chili), ("pot", pot)):   # 鍋上的食譜用，白色才能上色
+    f().save("w_" + n, WHITE)
+soft_blob()
 cards()
 
 # 給 3D 牌用的整張牌面：corner＝手牌（單一角落圖案）、large＝成對與翻牌時的正中大圖
@@ -205,8 +274,9 @@ for n in [x for x, _ in faces] + ["joker"]:
 
 # 自己檢查用的拼版（放暫存區，不進專案）
 if len(sys.argv) > 1:
-    names = ["face_" + n for n, _ in faces] + ["face_joker", "btn_leave", "btn_settings", "btn_gesture", "btn_main_draw"]
-    sheet = Image.new("RGB", (7 * 200, 2 * 200 + 330), (90, 90, 95))
+    names = ["face_" + n for n, _ in faces] + ["face_joker", "btn_leave", "btn_settings", "btn_gesture", "btn_main_draw"] + [n for n, _ in extra]
+    rows = (len(names) + 6) // 7
+    sheet = Image.new("RGB", (7 * 200, rows * 200 + 330), (90, 90, 95))
     for i, n in enumerate(names):
         bg = CREAM if n.startswith("face_") and n != "face_joker" else INK
         tile = Image.new("RGBA", (184, 184), bg + (255,))
@@ -215,6 +285,6 @@ if len(sys.argv) > 1:
         sheet.paste(tile.convert("RGB"), (8 + (i % 7) * 200, 8 + (i // 7) * 200))
     for i, n in enumerate(("card_face", "card_face_joker", "card_back")):
         c = Image.open(os.path.join(OUT, n + ".png")).resize((200, 300), Image.LANCZOS)
-        sheet.paste(c, (20 + i * 230, 415), c)
+        sheet.paste(c, (20 + i * 230, rows * 200 + 15), c)
     sheet.save(sys.argv[1])
 print("ok", len(os.listdir(OUT)))
