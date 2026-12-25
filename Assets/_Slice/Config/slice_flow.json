@@ -188,7 +188,7 @@
     "player": 4
   },
   "turnPose": {
-    "note": "UIUX 2026-12-25：輪到的人前傾並伸出空手，另外兩人幾乎坐直只轉頭；三人同一套動作。hold＝輪到他時拿牌的位置（放低，讓開臉），reachY＝伸手的目標高度",
+    "note": "UIUX 2026-12-25：輪到的人前傾並伸出空手，另外兩人幾乎坐直只轉頭；三人同一套動作。hold＝輪到他時拿牌的位置（放低，讓開臉），reachY＝伸手的目標高度。grandpaLegReach＝爺爺打牌時腳收回的比例，避開玩家的帽尖",
     "lean": {
       "stranger": 32,
       "grandpa": 18,
@@ -207,7 +207,8 @@
         0.44
       ]
     },
-    "reachTwist": 22
+    "reachTwist": 22,
+    "grandpaLegReach": 0.78
   },
   "beats": {
     "grandpaLine": "又一個不會說話的孩子……坐吧，火不挑人。",

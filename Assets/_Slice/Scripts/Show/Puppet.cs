@@ -27,6 +27,7 @@ namespace Slice
 
         // 目標姿勢
         public float Lean, Roll, Yaw; public Vector3? Look; public Vector3? HandL, HandR; public bool EyesClosed; public void ResetBlink() { blinkUntil = 0; nextBlink = 2 + (int)Actor; }
+        public float LegReach = 1; float legReach = 1;      // 坐著時腿伸多遠：1＝原本，小於 1 膝蓋弓高、腳收回來
         public float EyesOpen => rig.eyes.localScale.y; public float Follow = 5; public int CardHand = -1;      // CardHand：0 左 1 右 -1 沒拿牌
         // 目前值
         float lean, roll, yaw; Quaternion headRot; readonly Vector3[] handAt = new Vector3[2]; readonly float[] handW = new float[2]; double nextBlink, blinkUntil;
@@ -80,6 +81,7 @@ namespace Slice
             // 走路：輕晃加擺腿（切片暫用）
             walkW = Mathf.MoveTowards(walkW, WalkSpeed > 0 ? 1 : 0, dt * 4); if (walkW > 0) { float before = Mathf.Sin(walk); walk += dt * (2.2f + WalkSpeed * 4.2f); if (WalkSpeed > 0 && before * Mathf.Sin(walk) < 0) Footstep?.Invoke(); }
             float swing = Mathf.Sin(walk) * walkW; if (Standing) { rig.legL.localRotation = Quaternion.Euler(swing * 26, 0, 0); rig.legR.localRotation = Quaternion.Euler(-swing * 26, 0, 0); }
+            legReach = Mathf.Lerp(legReach, LegReach, k); if (!Standing) rig.legL.localScale = rig.legR.localScale = new Vector3(1, 1 + (1 - legReach) * 0.6f, legReach);
             var bp = rig.body.localPosition; bp.y = rig.bodyY + 0.022f * Mathf.Abs(Mathf.Cos(walk)) * walkW; rig.body.localPosition = bp;
             rig.body.localRotation = Quaternion.AngleAxis(yaw + addYaw, Vector3.up) * Quaternion.Euler(lean + addLean, 0, roll + swing * 3.5f);
             // 頭：看著某個點，最多轉 80 度

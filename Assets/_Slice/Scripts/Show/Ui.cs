@@ -13,7 +13,7 @@ namespace Slice
         public const float U = 10;                                              // 畫布高 1000，1H＝10
         public sealed class Button { public string Name; public RectTransform Rt; public RawImage Disc, Icon; public float D, Alpha, Target, Pulse; public Vector2 At; public bool On => Target > 0.5f; }
         readonly SliceLibrary lib; readonly RectTransform root, worldLayer; readonly JObject cfg; readonly Camera cam; readonly Dictionary<string, Button> buttons = new Dictionary<string, Button>(); readonly List<WorldIcon> icons = new List<WorldIcon>();
-        readonly RectTransform wheel; readonly RawImage[] wheelIcons; readonly RawImage wheelHot; readonly Text line; readonly RawImage lineBg, fade; readonly RectTransform panel; readonly Text motionText, soundText; float wheelW, lineW, lineTarget, fadeW = 1, fadeTo = 1, fadeSpeed = 1, panelW;
+        readonly RectTransform wheel; readonly RawImage[] wheelIcons; readonly RawImage wheelHot; readonly Text line; readonly Image lineBg; readonly RawImage fade; readonly RectTransform panel; readonly Text motionText, soundText; float wheelW, lineW, lineTarget, fadeW = 1, fadeTo = 1, fadeSpeed = 1, panelW;
         static readonly Color Ink = new Color32(0x1E, 0x1B, 0x1A, 0xC8), Cream = new Color32(0xF2, 0xEB, 0xDD, 0xFF);
         public static readonly string[] Gestures = { "nod", "point", "give", "ask", "bow", "smile" };
         public bool WheelOpen, PanelOpen; public int WheelHover = -1;
@@ -28,7 +28,9 @@ namespace Slice
             foreach (var kv in new[] { ("leave", "btn_leave"), ("settings", "btn_settings"), ("gesture", "btn_gesture"), ("main", "btn_main_draw") }) AddButton(kv.Item1, kv.Item2, (float)cfg["items"][kv.Item1]["diameterH"], Center(kv.Item1)); AddButton("skip", "btn_skip", 7, new Vector2(Center("settings").x, 21));      // UIUX 2026-12-25：放在設定鈕下方，離主按鈕遠
             wheel = Img(root, "Wheel", "dot", new Color(0.10f, 0.09f, 0.09f, 0.72f), 45, 45); At(wheel, WheelCenter); wheelHot = Img(wheel, "Hot", "dot", new Color(1, 0.86f, 0.62f, 0.26f), 14, 14).GetComponent<RawImage>(); wheelIcons = Gestures.Select((n, i) => { var r = Img(wheel, n, "g_" + n, Cream, 8, 8); r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f); r.anchoredPosition = WheelOffset(i) * U; return r.GetComponent<RawImage>(); }).ToArray(); wheelHot.rectTransform.anchorMin = wheelHot.rectTransform.anchorMax = new Vector2(0.5f, 0.5f); wheel.gameObject.SetActive(false);
             var font = Font.CreateDynamicFontFromOSFont(new[] { "PingFang TC", "Heiti TC", "Arial Unicode MS" }, 40);     // 切片暫用系統字型，正式版要換成有授權的字型檔
-            lineBg = Img(root, "LineBg", "soft_blob", new Color(0, 0, 0, 0), 120, 20).GetComponent<RawImage>(); At(lineBg.rectTransform, new Vector2(50, 84)); line = Label(root, font, 4.2f, 120); At(line.rectTransform, new Vector2(50, 84));
+            var bg = new GameObject("LineBg", typeof(RectTransform), typeof(Image)); bg.transform.SetParent(root, false); lineBg = bg.GetComponent<Image>(); lineBg.raycastTarget = false; At(lineBg.rectTransform, new Vector2(50, 84)); var round = lib.Tex("pill"); int half = round.width / 2;      // 台詞底條：兩端全圓、邊緣清楚，寬度跟著字走（UIUX 2026-12-25）
+            lineBg.sprite = Sprite.Create(round, new Rect(0, 0, round.width, round.height), new Vector2(0.5f, 0.5f), half * 100f / (LineH / 2 * U), 0, SpriteMeshType.FullRect, Vector4.one * (half - 1)); lineBg.type = Image.Type.Sliced;
+            line = Label(root, font, 4.2f, 120); At(line.rectTransform, new Vector2(50, 84));
             panel = Img(root, "Panel", null, new Color(0.10f, 0.09f, 0.09f, 0.86f), 44, 25); motionText = Label(panel, font, 3.4f, 40); soundText = Label(panel, font, 3.4f, 40); motionText.rectTransform.anchoredPosition = new Vector2(0, 5.5f * U); soundText.rectTransform.anchoredPosition = new Vector2(0, -5.5f * U); panel.gameObject.SetActive(false);
             fade = Img(root, "Fade", null, Color.black, 400, 120).GetComponent<RawImage>(); At(fade.rectTransform, new Vector2(50, 50));
         }
@@ -61,7 +63,8 @@ namespace Slice
         public int PanelRow(Vector2 pos) { var p = ToH(pos, PanelAt); return Mathf.Abs(p.x) > 22 || Mathf.Abs(p.y) > 12.5f ? -1 : p.y < 0 ? 0 : 1; }
         public void PanelText(bool reduce, int volume) { motionText.text = "減少動態：" + (reduce ? "開" : "關"); soundText.text = "音量：" + (volume == 0 ? "靜音" : volume == 1 ? "小" : "正常"); }
 
-        public void Line(string text) { if (text != null) line.text = text; lineTarget = text == null ? 0 : 1; }
+        const float LineH = 7.5f;
+        public void Line(string text) { if (text != null) { line.text = text; lineBg.rectTransform.sizeDelta = new Vector2(line.preferredWidth + 6 * U, LineH * U); } lineTarget = text == null ? 0 : 1; }
         public void Fade(float to, float sec) { fadeTo = to; fadeSpeed = 1 / Mathf.Max(0.01f, sec); }
         public float FadeNow => fadeW;
 
@@ -77,7 +80,8 @@ namespace Slice
         {
             foreach (var b in buttons.Values) { b.Alpha = Mathf.MoveTowards(b.Alpha, b.Target, dt * 5); b.Pulse = Mathf.MoveTowards(b.Pulse, 0, dt * 4); b.Rt.localScale = Vector3.one * (Motion.Reduce ? 1 : 1 - 0.1f * b.Pulse); var c = Ink; c.a *= b.Alpha; b.Disc.color = c; c = Cream; c.a = b.Alpha; b.Icon.color = c; }
             wheelW = Mathf.MoveTowards(wheelW, WheelOpen ? 1 : 0, dt * 7); wheel.gameObject.SetActive(wheelW > 0); wheel.localScale = Vector3.one * (Motion.Reduce ? 1 : Mathf.Lerp(0.7f, 1, Ease.Smooth(wheelW))); wheelHot.enabled = WheelHover >= 0; if (WheelHover >= 0) wheelHot.rectTransform.anchoredPosition = WheelOffset(WheelHover) * U;
-            panel.gameObject.SetActive(PanelOpen); At(panel, PanelAt); lineW = Mathf.MoveTowards(lineW, lineTarget, dt * 1.4f); line.color = new Color(Cream.r, Cream.g, Cream.b, lineW); lineBg.color = new Color(0, 0, 0, 0.62f * lineW); fadeW = Mathf.MoveTowards(fadeW, fadeTo, dt * fadeSpeed); fade.color = new Color(0, 0, 0, Ease.Smooth(fadeW));
+            panel.gameObject.SetActive(PanelOpen); At(panel, PanelAt); lineW = Mathf.MoveTowards(lineW, lineTarget, dt * 1.4f); line.color = new Color(Cream.r, Cream.g, Cream.b, lineW); lineBg.color = new Color(Ink.r, Ink.g, Ink.b, Ink.a * lineW);      // 和按鈕同一個值：線性混色的 78% 等於設計稿的 60%
+            fadeW = Mathf.MoveTowards(fadeW, fadeTo, dt * fadeSpeed); fade.color = new Color(0, 0, 0, Ease.Smooth(fadeW));
             for (int k = icons.Count - 1; k >= 0; k--)
             {
                 var i = icons[k]; if (i.Until >= 0 && SliceClock.Now > i.Until) { i.Target = 0; i.Gone = true; } i.Alpha = Mathf.MoveTowards(i.Alpha, i.Target, dt * 5); i.Pop = Mathf.MoveTowards(i.Pop, 0, dt * 3.4f);

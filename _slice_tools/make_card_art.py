@@ -190,6 +190,10 @@ def tap_ring():  # 提示與節奏用的圓圈
     m = Mask(); m.ell(50, 50, 48); m.ell(50, 50, 39, v=0)
     return m
 
+def pill():      # 台詞底條的兩端：圓貼滿到邊，程式拉長中間
+    m = Mask(); m.ell(50, 50, 50)
+    return m
+
 def dot():
     m = Mask(); m.ell(50, 50, 46)
     return m
@@ -261,7 +265,7 @@ smoke().save("face_joker", CREAM)
 for n, f in (("leave", b_leave), ("settings", b_settings), ("gesture", b_gesture), ("main_draw", b_draw)):
     f().save("btn_" + n, CREAM)
 WHITE = (255, 255, 255)
-extra = [("g_nod", g_nod), ("g_point", g_point), ("g_give", g_give), ("g_ask", g_ask), ("g_bow", g_bow), ("g_smile", g_smile), ("btn_skip", b_skip), ("q_mark", q_mark), ("tap_ring", tap_ring), ("dot", dot)]
+extra = [("g_nod", g_nod), ("g_point", g_point), ("g_give", g_give), ("g_ask", g_ask), ("g_bow", g_bow), ("g_smile", g_smile), ("btn_skip", b_skip), ("q_mark", q_mark), ("tap_ring", tap_ring), ("dot", dot), ("pill", pill)]
 for n, f in extra:
     f().save(n, WHITE)
 for n, f in (("tomato", tomato), ("chili", chili), ("pot", pot)):   # 鍋上的食譜用，白色才能上色
