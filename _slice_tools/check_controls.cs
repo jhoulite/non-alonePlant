@@ -7,10 +7,10 @@ Is("exactly one audio listener", Object.FindObjectsByType<AudioListener>(FindObj
 g.Restart(Beat.Firewood, 3); g.Advance(1); Tap("btn:settings"); Is("settings open", g.Ui.PanelOpen); Click(g.Ui.ButtonPos("leave")); Is("one click leaves while settings are open", g.Flow.PlayerLeft);
 g.Restart(Beat.Firewood, 3); g.Advance(1); Tap("btn:gesture"); Esc(); Is("Esc closes the wheel", !g.Ui.WheelOpen); Tap("btn:settings"); Esc(); Is("Esc closes settings", !g.Ui.PanelOpen); Esc(); Is("Esc never leaves", !g.Flow.PlayerLeft && g.Flow.Current == Beat.Firewood);
 // 牌局
-g.Restart(Beat.Cards, 4242); Until("deck", 12); g.Advance(0.6f); Tap("deck"); bool sawBot = false, wrong = false, raisedOne = false; Until("card:0", 40); if (g.Targets().ContainsKey("card:0"))
+g.Restart(Beat.Cards, 4242); Until("deck", 12); g.Advance(0.6f); g.LessonSeen = true; Tap("deck"); if (Until("pair", 12)) { g.Advance(0.5f); Tap("pair"); } bool sawBot = false, wrong = false, raisedOne = false; Until("card:0", 40); if (g.Targets().ContainsKey("card:0"))
 {
     Tap("card:0"); Is("a click raises a card", g.Selected == 0); Esc(); Is("Esc drops the selection", g.Selected == -1 && !g.Flow.PlayerLeft);
-    for (int turn = 0; turn < 12 && !sawBot && !g.Cards.Over; turn++) { if (g.Targets().ContainsKey("card:0")) { Tap("card:0"); g.Advance(0.2f); Tap("btn:main"); } for (int k = 0; k < 400 && !g.Targets().ContainsKey("card:0"); k++) { g.Advance(0.05f); if (g.CurrentDrawer == Actor.Grandpa && g.CardStep == "hold") { sawBot = true; wrong |= g.Hand.MyTurn; raisedOne |= g.Hand.Raised >= 0; } if (g.Cards == null || g.Cards.Over) break; } }
+    for (int turn = 0; turn < 12 && !sawBot && !g.Cards.Over; turn++) { if (g.Targets().ContainsKey("card:0")) { Tap("card:0"); g.Advance(0.2f); Tap("btn:main"); } for (int k = 0; k < 400 && !g.Targets().ContainsKey("card:0"); k++) { g.Advance(0.05f); if (g.Targets().ContainsKey("pair")) Tap("pair"); if (g.CurrentDrawer == Actor.Grandpa && g.CardStep == "hold") { sawBot = true; wrong |= g.Hand.MyTurn; raisedOne |= g.Hand.Raised >= 0; } if (g.Cards == null || g.Cards.Over) break; } }
 }
 Is("grandpa draws from the player: only that card lifts", sawBot && !wrong && raisedOne, $"seen={sawBot} wholeHandUp={wrong} one={raisedOne}");
 // 減少動態

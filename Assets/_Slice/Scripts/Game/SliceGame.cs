@@ -123,7 +123,7 @@ namespace Slice
             var d = new Dictionary<string, Vector2>(); if (over) return d;
             if (ui.WheelOpen) { foreach (var g in Ui.Gestures) d["wheel:" + g] = ui.WheelPos(g); return d; } if (ui.PanelOpen && ui.SkipRow) d["panel:skip"] = ui.PanelPos(2);
             foreach (var n in new[] { "leave", "settings", "gesture", "main" }) if (ui.Btn(n).On) d["btn:" + n] = ui.ButtonPos(n);
-            foreach (var s in spots) d[s.Name] = stage.Rig.View(s.At()); if (openFan != null) for (int i = 0; i < openFan.Count; i++) d["card:" + i] = stage.Rig.View(openFan.VisiblePoint(i)); return d;
+            foreach (var s in spots) d[s.Name] = stage.Rig.View(s.At()); if (CardStep == "pair" && hand.PairKind >= 0) for (int i = 0; i < hand.Count; i++) d[i == 0 ? "pair" : hand.InPair(i) ? "pair2" : "own:" + i] = hand.VisiblePoint(i); if (openFan != null) for (int i = 0; i < openFan.Count; i++) d["card:" + i] = stage.Rig.View(openFan.VisiblePoint(i)); return d;
         }
 
         // ---- 流程 ----
@@ -140,10 +140,10 @@ namespace Slice
         void CloseBeat(bool skipped) { var r = logs.beats[logs.beats.Count - 1]; if (r.end > 0) return; r.end = SliceClock.Now; r.skipped = skipped; r.longPauses = hints.LongPauses(balance.log.longPauseSec) + cardHints.LongPauses(balance.log.longPauseSec); }
 
         void Interrupt() { main.Cancel(); NextTap = -1; side.Clear(); sound.StopSfx(); ui.ClearIcons(); ui.Line(null); ui.Show("main", false); ui.WheelOpen = ui.PanelOpen = false; spots.Clear(); StopBob(); openFan = null; foreach (var p in stage.Cast.Values) p.StopMove(); }
-        void Skip() { if (!flow.CanSkip) return; Interrupt(); CloseBeat(true); var from = flow.Current; if (cards != null && !cards.Over) LogShow(cards.Leave()); if (from == Beat.Cards) PackCards(); foreach (var p in stage.Cast.Values) Idle(p); flow.Skip(); if (from == Beat.Firewood) foreach (var l in stage.Logs) if (l.position.y > 0.3f) l.gameObject.SetActive(false); main = new Routine(Play()); }
+        void Skip() { if (!flow.CanSkip) return; Interrupt(); CloseBeat(true); var from = flow.Current; if (cards != null && logs.loser == "") LogShow(cards.Leave()); if (from == Beat.Cards) PackCards(); foreach (var p in stage.Cast.Values) Idle(p); flow.Skip(); if (from == Beat.Firewood) foreach (var l in stage.Logs) if (l.position.y > 0.3f) l.gameObject.SetActive(false); main = new Routine(Play()); }
         void Leave()
         {
-            if (flow.PlayerLeft || flow.Current >= Beat.Ended) return; Interrupt(); CloseBeat(false); logs.leaveBeat = (int)flow.Current; logs.leaveTime = SliceClock.Now; if (cards != null && !cards.Over) LogShow(cards.Leave()); PackCards();
+            if (flow.PlayerLeft || flow.Current >= Beat.Ended) return; Interrupt(); CloseBeat(false); logs.leaveBeat = (int)flow.Current; logs.leaveTime = SliceClock.Now; if (cards != null && logs.loser == "") LogShow(cards.Leave()); PackCards();
             foreach (var p in stage.Cast.Values) if (p.WalkSpeed <= 0 || p == Me) Idle(p); Me.WalkSpeed = 0; flow.Leave(); Side(LeaveMoment(logs.leaveBeat)); main = new Routine(Play());
         }
         IEnumerator LeaveMoment(int beat) { yield return Wait(0.45f); Moment("拍" + beat + "_離開當下");
@@ -160,11 +160,11 @@ namespace Slice
         IEnumerator PlayIn(float sec, string s) { yield return Wait(sec); sound.Play(s); }
         // 可以拿的東西自己輕輕起伏一次；減少動態時改成亮一圈
         IEnumerator RiseOnce(Transform t, Func<bool> stop) { yield return Wait(0.6f); if (stop()) yield break; if (Motion.Reduce) { Bob(t); yield return Wait(4); if (!stop()) StopBob(); yield break; } float y = t.position.y; for (float k = 0; k < 1 && !stop(); k += dt / 1.8f) { var p = t.position; p.y = y + 0.12f * Mathf.Sin(k * Mathf.PI); t.position = p; yield return null; } if (!stop()) { var p = t.position; p.y = y; t.position = p; } }
-        sealed class Hint { public Transform[] Bobs = new Transform[0]; public Func<Vector3> PointAt; public string Icon; public Func<Vector3> IconAt; public Func<Vector3>[] IconsAt; public CardFan Fan; public Puppet Who; public Func<Vector3> Glow; public Ui.WorldIcon Mark; }      // Glow：不能動的東西（火堆）改成亮一圈；Mark：該點的是畫面上的圖示
-        // 該點的那一樣東西動一次；減少動態時改成亮一圈。牌局裡抽牌不用（Fan）
+        sealed class Hint { public Transform[] Bobs = new Transform[0]; public Func<Vector3> PointAt; public string Icon; public Func<Vector3> IconAt; public Func<Vector3>[] IconsAt; public CardFan Fan; public bool Own; public Puppet Who; public Func<Vector3> Glow; public Ui.WorldIcon Mark; }      // Glow：不能動的東西（火堆）改成亮一圈；Mark：該點的是畫面上的圖示
+        // 該點的那一樣東西動一次；減少動態時改成亮一圈。抽牌不用（Fan）；手上的對子本來就一直在動（Own）
         void Open(Hint h)
         {
-            if (h.Fan != null) return; StopBob(); if (h.Mark != null) { h.Mark.Pop = 1; ui.Icon("tap_ring", h.Mark.World, 13, h.Mark.OffsetH, null, OpenGlowSec); return; }
+            if (h.Fan != null || h.Own) return; StopBob(); if (h.Mark != null) { h.Mark.Pop = 1; ui.Icon("tap_ring", h.Mark.World, 13, h.Mark.OffsetH, null, OpenGlowSec); return; }
             if (h.Glow != null) glowAt = h.Glow(); else Bob(h.Bobs[0]); openAt = SliceClock.Now;
         }
         // 等玩家動。約 2 秒動一次、10 秒持續起伏、20 秒陌生人看或指、30 秒出現一次圖示，之後安靜；給了 giveUpSec 就由陌生人接手

@@ -10,7 +10,7 @@ var min = new Dictionary<string, float>(); var right = new Dictionary<string, fl
 void Click(Vector2 p) { g.Input.Script(p, true); g.Advance(0.03f); g.Input.Script(p, false); g.Advance(0.03f); }
 for (int k = 0; k < 1500 && !(g.Cards != null && g.Cards.Over && g.CardStep == ""); k++)
 {
-    g.Advance(0.1f); var t = g.Targets(); if (g.CardStep == "" && t.ContainsKey("deck") && k > 60) Click(t["deck"]); else if (t.ContainsKey("card:0")) { if (t.ContainsKey("btn:main")) Click(t["btn:main"]); else Click(t["card:0"]); }
+    g.Advance(0.1f); var t = g.Targets(); if (g.CardStep == "" && t.ContainsKey("deck") && k > 60) Click(t["deck"]); else if (t.ContainsKey("pair")) Click(t["pair"]); else if (t.ContainsKey("card:0")) { if (t.ContainsKey("btn:main")) Click(t["btn:main"]); else Click(t["card:0"]); }
     if (g.Cards == null || g.CardStep == "" || g.Flow.Current != Beat.Cards) { if (g.Flow.Current != Beat.Cards) break; continue; } if (k % 2 != 0) continue;
     var hat = Hull(Pts(T(Actor.Player, "Head"))); string who = g.CardStep == "flip" || g.CardStep == "reaction" || g.CardStep == "collect" ? g.CardStep : g.CurrentDrawer.ToString(); foreach (var l in new[] { "Leg_L", "Leg_R" }) Low(who + "/" + l, Gap(hat, Hull(Pts(T(Actor.Grandpa, l)))));
     foreach (var n in new[] { "Head", "Body" }) Max(n, Pts(T(Actor.Grandpa, n)).Max(p => p.x)); var fan = g.Stage.Fans[Actor.Grandpa]; for (int i = 0; i < fan.Count; i++) Max("cards", cam.WorldToViewportPoint(fan.Card(i).TransformPoint(new Vector3(0.5f, 0, 0))).x * 1920);

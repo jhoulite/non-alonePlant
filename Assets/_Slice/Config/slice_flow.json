@@ -205,6 +205,24 @@
     "openL": [-0.42, 0.5, 0.42],
     "openR": [0.42, 0.5, 0.42]
   },
+  "lesson": {
+    "note": "牌局教法（提案：介面與操作 §9，作者 2026-12-25「接著做教法」）；秒數照平衡：示範 10 秒內、60 秒自動丟。位置是技術估計，row／deckAside＝相對牌堆中心的位移，back＝手空了往後坐時手撐的位置（座位座標）",
+    "pairKind": 0,
+    "row": [[-1.0, 0.03, -0.62], [-0.45, 0.03, -0.62], [0.2, 0.03, -0.62]],
+    "rowSize": [0.42, 0.63, 1],
+    "deckAside": [-0.62, 0, 0.16],
+    "layEachSec": 0.4,
+    "lookSec": 0.9,
+    "togetherSec": 0.45,
+    "pickSec": 0.55,
+    "putDownSec": 4.0,
+    "shuffleSec": 0.7,
+    "autoDiscardSec": 60,
+    "openHandsSec": 1.6,
+    "backLean": { "stranger": -13, "grandpa": -9, "player": -9 },
+    "backL": [-0.4, 0.06, -0.26],
+    "backR": [0.4, 0.06, -0.26]
+  },
   "turnPose": {
     "note": "UIUX 2026-12-25：輪到的人前傾並伸出空手，另外兩人幾乎坐直只轉頭；三人同一套動作。hold＝輪到他時拿牌的位置（放低，讓開臉），reachY＝伸手的目標高度。grandpaLegReach＝爺爺打牌時腳收回的比例，避開玩家的帽尖",
     "lean": {

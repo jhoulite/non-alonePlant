@@ -8,7 +8,7 @@ var all = new[] { Actor.Stranger, Actor.Grandpa, Actor.Player }; var cfg = Get<B
 // 把牌換成「玩家再抽一張就結束」，指定誰輸
 bool ToEnd(Actor loser)
 {
-    g.Restart(Beat.Cards, 4242); if (!Until(() => g.Targets().ContainsKey("deck"), 12)) return false; g.Advance(0.6f); Tap("deck"); if (!Until(() => g.CurrentDrawer == Actor.Player && g.CardStep == "think" && g.Targets().ContainsKey("card:0"), 60)) return false;
+    g.Restart(Beat.Cards, 4242); if (!Until(() => g.Targets().ContainsKey("deck"), 12)) return false; g.Advance(0.6f); g.LessonSeen = true; Tap("deck"); if (Until(() => g.CardStep == "pair", 12)) { g.Advance(0.2f); Tap("pair"); } typeof(SliceGame).GetField("pairTaught", F).SetValue(g, true); if (!Until(() => g.CurrentDrawer == Actor.Player && g.CardStep == "think" && g.Targets().ContainsKey("card:0"), 60)) return false;
     var h = new List<int>[3]; for (int i = 0; i < 3; i++) h[i] = new List<int>(); h[(int)Actor.Player].Add(1); h[(int)from].Add(2); h[(int)loser].Add(CardGame.Ghost); if (loser == from) h[(int)from].Reverse();
     var game = CardGame.FromHands(cfg, h, new System.Random(1)); while (game.BeginTurn(out var who, out _) && who != Actor.Player) { } typeof(SliceGame).GetField("cards", F).SetValue(g, game);
     Get<PlayerHandView>(g, "hand").Set(game.HandOf(Actor.Player)); foreach (var a in g.Stage.Fans.Keys) g.Stage.Fans[a].SetCount(game.HandOf(a).Count); g.Advance(0.3f); int pick = h[(int)from].IndexOf(2);
