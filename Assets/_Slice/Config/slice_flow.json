@@ -212,7 +212,7 @@
     "rowSize": [0.42, 0.63, 1],
     "deckAside": [-0.62, 0, 0.16],
     "layEachSec": 0.4,
-    "lookSec": 0.9,
+    "lookSec": 1.6,
     "togetherSec": 0.45,
     "pickSec": 0.55,
     "putDownSec": 4.0,
