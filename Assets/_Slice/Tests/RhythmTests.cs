@@ -25,8 +25,8 @@ namespace Slice
         [Test] public void Timeline()
         {
             var s = new RhythmSession(R); Assert.AreEqual(0.75, s.BeatSec, 1e-9);
-            for (int r = 0; r < 5; r++) { Assert.AreEqual(3 + 6 * r, s.RoundStart(r), 1e-9); Assert.AreEqual(6 + 6 * r, s.ResponseStart(r), 1e-9); }
-            Assert.AreEqual(33, s.TotalSec, 1e-9);
+            int d = R.demoRounds; for (int r = d; r < 5; r++) { Assert.AreEqual(3 + 6 * (r - d), s.RoundStart(r), 1e-9); Assert.AreEqual(6 + 6 * (r - d), s.ResponseStart(r), 1e-9); }
+            Assert.AreEqual(3 + 6 * (5 - d), s.TotalSec, 1e-9);
         }
 
         [Test] public void RestartingARoundForgetsOnlyThatRound()
@@ -35,6 +35,6 @@ namespace Slice
             Assert.AreEqual(1, s.Round); Assert.AreEqual(0, s.Hits); Assert.IsTrue(s.Press(0).Hit);
         }
 
-        [Test] public void OffsetIsNegativeWhenEarly() { var s = new RhythmSession(R); s.BeginRound(); var p = s.Press(1.4); Assert.IsTrue(p.Hit); Assert.AreEqual(2, p.Beat); Assert.AreEqual(-0.1, p.OffsetSec, 1e-6); }
+        [Test] public void OffsetIsNegativeWhenEarly() { var s = new RhythmSession(R); for (int d = 0; d < R.demoRounds; d++) { s.BeginRound(); s.EndRound(); } s.BeginRound(); var p = s.Press(1.4); Assert.IsTrue(p.Hit); Assert.AreEqual(2, p.Beat); Assert.AreEqual(-0.1, p.OffsetSec, 1e-6); }
     }
 }

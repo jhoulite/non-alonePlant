@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Slice
 {
-    public enum Move { None, Nod, Wave, Point, Give, Ask, Bow, Smile, Eat, Tap, Toss }
+    public enum Move { None, Nod, Wave, Point, Give, Ask, Bow, Smile, Eat, Tap, Toss, Beat }
 
     // 切片替身：8 個部件直接轉。姿勢是「目標值」，每一步慢慢靠過去；動作（點頭、鞠躬…）疊在上面。
     public sealed class Puppet
@@ -20,7 +20,7 @@ namespace Slice
                 for (int i = 0; i < 2; i++) { string s = i == 0 ? "_L" : "_R"; up[i] = T("ArmUpper" + s); low[i] = T("ArmLower" + s); hold[i] = T("Hold" + s); upRest[i] = up[i].localRotation; lowRest[i] = low[i].localRotation; }
             }
         }
-        static readonly Dictionary<Move, float> Length = new Dictionary<Move, float> { { Move.Nod, 1.1f }, { Move.Wave, 1.7f }, { Move.Point, 1.7f }, { Move.Give, 1.5f }, { Move.Ask, 2.0f }, { Move.Bow, 2.2f }, { Move.Smile, 2.0f }, { Move.Eat, 6.0f }, { Move.Tap, 0.28f }, { Move.Toss, 0.8f } };
+        static readonly Dictionary<Move, float> Length = new Dictionary<Move, float> { { Move.Nod, 1.1f }, { Move.Wave, 1.7f }, { Move.Point, 1.7f }, { Move.Give, 1.5f }, { Move.Ask, 2.0f }, { Move.Bow, 2.2f }, { Move.Smile, 2.0f }, { Move.Eat, 6.0f }, { Move.Tap, 0.28f }, { Move.Toss, 0.8f }, { Move.Beat, 0.5f } };
 
         public readonly Actor Actor; public readonly Transform Root; public readonly Transform Shadow;
         readonly Rig sit, stand; Rig rig; readonly Material body, hand; readonly System.Random blink;
@@ -63,6 +63,7 @@ namespace Slice
                 switch (move)
                 {
                     case Move.Nod: headPitch = 13 * (1 - Mathf.Cos(t * Mathf.PI * 4)); break;
+                    case Move.Beat: headPitch = 15 * Mathf.Sin(t * Mathf.PI); break;      // 數拍子的一下輕點頭
                     case Move.Wave: hr = S(0.42f + 0.09f * Mathf.Sin(t * 22), 0.88f, 0.16f); break;
                     case Move.Point: { var d = Root.InverseTransformPoint(moveAt) - S(0.2f, 0.45f, 0); hr = S(0.2f, 0.45f, 0) + d.normalized * 0.75f; addLean = 8 * e; break; }
                     case Move.Give: hl = S(-0.1f, 0.4f, 0.62f); hr = S(0.1f, 0.4f, 0.62f); addLean = 14 * e; break;

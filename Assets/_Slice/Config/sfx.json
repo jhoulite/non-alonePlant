@@ -279,6 +279,54 @@
       "seconds": 0.09,
       "beat": "介面",
       "note": "只在送出時響"
+    },
+    {
+      "clip": "beat_lead",
+      "volume": 0.4,
+      "loop": false,
+      "seconds": 0.16,
+      "beat": "4",
+      "note": "預備四拍的輕木頭聲"
+    },
+    {
+      "clip": "beat_pulse",
+      "volume": 0.36,
+      "loop": false,
+      "seconds": 0.09,
+      "beat": "4",
+      "note": "很小的底拍，每拍都有，空拍也有"
+    },
+    {
+      "clip": "turn_cue",
+      "volume": 0.18,
+      "loop": false,
+      "seconds": 0.68,
+      "beat": "4",
+      "note": "快輪到玩家：兩個上揚輕音，第二個在半拍後"
+    },
+    {
+      "clip": "card_lift_01",
+      "volume": 0.42,
+      "loop": false,
+      "seconds": 0.14,
+      "beat": "5",
+      "note": "抬高一張牌；抬哪張都一樣"
+    },
+    {
+      "clip": "card_lift_02",
+      "volume": 0.42,
+      "loop": false,
+      "seconds": 0.14,
+      "beat": "5",
+      "note": "抬高一張牌；抬哪張都一樣"
+    },
+    {
+      "clip": "card_lift_03",
+      "volume": 0.42,
+      "loop": false,
+      "seconds": 0.14,
+      "beat": "5",
+      "note": "抬高一張牌；抬哪張都一樣"
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "card": {
     "pairCount": 9,
     "ghostCount": 1,
@@ -13,6 +13,7 @@
       { "drawer": "grandpa", "first": "player", "ifEmpty": "stranger" },
       { "drawer": "player", "first": "stranger", "ifEmpty": "grandpa" }
     ],
+    "bait": { "actor": "grandpa", "chance": 0.15 },
     "playerTimeLimitSec": 0,
     "timing": [
       { "actor": "stranger", "turnShift": 1.0, "think": 1.5, "reach": 1.0, "hold": 0.5, "pull": 0.5, "quiet": 0.5, "place": 1.0, "total": 6.0 },
@@ -27,7 +28,11 @@
     "bpm": 80,
     "beatsPerPhrase": 4,
     "leadInBeats": 4,
-    "hitWindowSec": 0.2,
+    "hitWindowSec": 0.25,
+    "previewBeats": 1,
+    "demoRounds": 1,
+    "demoRetapSec": [20],
+    "demoGiveUpSec": 60,
     "inputLatencyOffsetSec": 0.0,
     "rounds": [
       { "beats": [0, 2] },
@@ -44,5 +49,5 @@
   "hints": { "gentleSec": 10, "strangerPointSec": 25, "iconSec": 45, "gentleOnlyBeats": [1, 2] },
   "beatTargetsSec": [60, 45, 90, 120, 195, 75],
   "log": { "longPauseSec": 10 },
-  "check": { "autoGames": 10000, "loseRateMin": 0.31, "loseRateMax": 0.36, "watchdogDraws": 500, "leaveResponseSec": 0.5 }
+  "check": { "autoGames": 10000, "loseRateMin": 0.31, "loseRateMax": 0.36, "baitLoseRateMin": 0.26, "baitLoseRateMax": 0.30, "watchdogDraws": 500, "leaveResponseSec": 0.5 }
 }

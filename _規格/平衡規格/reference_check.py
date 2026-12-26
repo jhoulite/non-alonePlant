@@ -29,6 +29,10 @@ def play(h, choose, leave_after=None):
         assert len(rules)<B["check"]["watchdogDraws"]
     loser=next(a for a in TO if h[a]); assert h[loser]==[GHOST]
     show.append({"type":"end","loser":loser}); return rules,show,loser,h
+def bait_index(rng, count, raised):
+    """回傳抽第幾張。只收張數和抬第幾張（-1＝沒抬），不收牌。兩個亂數每次都用掉。"""
+    roll=rng.random(); i=rng.randrange(count)
+    return raised if raised>=0 and roll<C["bait"]["chance"] else i
 def fresh(rng):
     for k in range(C["maxRedeals"]):
         d=list(range(19)); rng.shuffle(d); h={a:strip(v) for a,v in deal(d).items()}
@@ -36,9 +40,10 @@ def fresh(rng):
     raise RuntimeError("重發太多次")
 def judge(presses):
     """presses：每輪一個清單，秒數從『回應第一拍』起算。"""
-    beat=60/R["bpm"]; hist=[]; out=[]
+    beat=60/R["bpm"]; hist=[]; out=[]; demo=R["demoRounds"]
     n=R["easyAfterZeroHitRounds"]
     for r,rd in enumerate(R["rounds"]):
+        if r<demo: out.append({"beats":rd["beats"],"hits":0,"targets":0}); continue   # 示範輪：不計時、不算香氣、不算進「變簡單」
         beats=R["easyBeats"] if len(hist)>=n and not any(hist[-n:]) else rd["beats"]
         left=[b*beat for b in beats]; hits=0
         for p in sorted(presses[r]):
@@ -60,6 +65,16 @@ if __name__=="__main__":
         ghost=[s for x,s in zip(ru,sh) if x["card"]==GHOST]; assert all(s["matched"] is False and s["pairKind"]==-1 for s in ghost)
     dr.sort(); print("局數",N,"輸率",{a:round(v/N,3) for a,v in lose.items()},"抽牌 中位/10%/90%/最多",st.median(dr),dr[N//10],dr[N*9//10],dr[-1],"玩家抽",st.median(me),"最少",min(me),"鬼沒動",round(still/N,3),"平均重發",round(st.mean(red),2))
     assert all(B["check"]["loseRateMin"]<=v/N<=B["check"]["loseRateMax"] for v in lose.values())
+    M=N; w=0
+    for _ in range(M):   # 玩家有鬼就抬鬼；只有爺爺會上當
+        _,h,_=fresh(rng)
+        def pick(a,t,x):
+            if a==C["bait"]["actor"] and t=="player": return x[bait_index(rng,len(x),x.index(GHOST) if GHOST in x else -1)]
+            return rng.choice(x)
+        w+=play(h,pick)[2]=="player"
+    print("有鬼就抬鬼，玩家輸率",round(w/M,3)); assert B["check"]["baitLoseRateMin"]<=w/M<=B["check"]["baitLoseRateMax"]
+    for n in (6,4,2):
+        q=sum(bait_index(rng,n,0)==0 for _ in range(100000))/1e5; e=.15+.85/n; print("手牌",n,"抽到抬高那張",round(q,3),"理論",round(e,3)); assert abs(q-e)<.01
     # 固定案例
     cases=[]
     def case(name,hands,cards,leave=-1):
@@ -78,8 +93,8 @@ if __name__=="__main__":
     case("leave_before_first_draw",T([1,3],[2,5],[0,4,6]),[],0)
     b=60/R["bpm"]; perfect=[[x*b for x in r["beats"]] for r in R["rounds"]]
     rc=[]
-    for n,p in {"none":[[]]*5,"perfect":perfect,"edge_inside_0.20":[[x+.2 for x in r] for r in perfect],"edge_outside_0.21":[[x+.21 for x in r] for r in perfect],
-      "early_0.20":[[x-.2 for x in r] for r in perfect],"mash_every_0.1":[[i*.1 for i in range(30)]]*5,"zero_then_recover":[[],[],[0,1.5],perfect[3],perfect[4]],"double_press_counts_once":[[0,.05]]+[[]]*4}.items():
+    for n,p in {"none":[[]]*5,"perfect":perfect,"edge_inside_0.25":[[x+.25 for x in r] for r in perfect],"edge_outside_0.26":[[x+.26 for x in r] for r in perfect],
+      "early_0.25":[[x-.25 for x in r] for r in perfect],"mash_every_0.1":[[i*.1 for i in range(30)]]*5,"zero_then_recover":[[],[],[],[0,1.5],perfect[4]],"double_press_counts_once":[[],[0,.05]]+[[]]*3,"demo_only_no_aroma":[[0,1.5]]+[[]]*4,"demo_not_counted_for_easy":[[],[],perfect[2],[],[]]}.items():
         rc.append({"name":n,"presses":[{"times":[round(v,4) for v in x]} for x in p],"expected":judge(p)})
     dc=[]
     for want in (True,False):

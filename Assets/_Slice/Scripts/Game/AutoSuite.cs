@@ -12,7 +12,7 @@ namespace Slice
         readonly SliceGame game; readonly Queue<Job> jobs; Job now; int soundsBefore; public readonly List<string> Results = new List<string>(), Logs = new List<string>(); public bool Done; public int Failed;
 
         public AutoSuite(SliceGame game, IEnumerable<Job> jobs, int steps) { this.game = game; this.jobs = new Queue<Job>(jobs); game.Steps = steps; Next(); }
-        public static List<Job> LeaveEverywhere() => new[] { "Arrive", "Firewood", "Ask", "cook:lead", "cook:stranger", "cook:response", "cook:serve", "cards:table", "cards:demo", "cards:pair", "cards:turnShift", "cards:think", "cards:reach", "cards:hold", "cards:pull", "cards:quiet", "cards:place", "cards:myturn", "cards:flip", "Farewell" }
+        public static List<Job> LeaveEverywhere() => new[] { "Arrive", "Firewood", "Ask", "cook:demo", "cook:try", "cook:lead", "cook:stranger", "cook:response", "cook:serve", "cards:table", "cards:demo", "cards:pair", "cards:turnShift", "cards:think", "cards:reach", "cards:hold", "cards:pull", "cards:quiet", "cards:place", "cards:myturn", "cards:flip", "Farewell" }
             .Select((s, i) => new Job { Route = Route.LeaveCards, LeaveAt = s, Seed = 100 + i, From = s.StartsWith("cook") ? Beat.Cook : s.StartsWith("cards") ? Beat.Cards : (Beat)System.Enum.Parse(typeof(Beat), s) }).ToList();
 
         public static List<Job> Others() => new List<Job> { new Job { Route = Route.Full, From = Beat.Arrive, Seed = 1 }, new Job { Route = Route.Full, From = Beat.Arrive, Seed = 2 }, new Job { Route = Route.Far, From = Beat.Arrive, Seed = 3 }, new Job { Route = Route.Skip, From = Beat.Arrive, Seed = 4 }, new Job { Route = Route.Join, From = Beat.Arrive, Seed = 5 }, new Job { Route = Route.Idle, From = Beat.Firewood, Seed = 6 } };

@@ -11,7 +11,7 @@ namespace Slice
         public sealed class WaitRow { public int beat; public string step, hint; public double sec; public bool byStranger; }      // 每個等玩家的地方：幾秒動手、出到哪一層提示、是不是陌生人代做
         public sealed class BeatRow { public int beat; public double start, end; public bool skipped; public double firstValidInput = -1; public int longPauses, hintGentle, hintPoint, hintIcon; }
         public sealed class GestureRow { public double time; public int beat; public string gesture; public bool sent; }
-        public sealed class RhythmRow { public int[] beats; public int hits; public List<int> offsetsMs = new List<int>(); }
+        public sealed class RhythmRow { public bool demo, byStranger; public int demoTaps; public int[] beats; public int hits; public List<int> offsetsMs = new List<int>(); }
         public sealed class ShowRow { public double time; public string type, drawer, target, step, action, sound, loser; public bool matched; public int pairKind = -1; }
         public sealed class DrawRow { public string drawer, target; public int card; public bool matched; public double thinkSec = -1; }
 
