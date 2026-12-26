@@ -10,7 +10,7 @@ namespace Slice
     // 這裡的演出只看「誰抽誰」「第幾張」和時間，不讀牌的內容。
     public sealed partial class SliceGame
     {
-        readonly HandRaise raise = new HandRaise(); readonly System.Random showRng = new System.Random(3301); DrawArc arc; bool raising, swelled; double liftedAt = -9; int waves; bool raiseShown;
+        readonly HandRaise raise = new HandRaise(); readonly System.Random showRng = new System.Random(); DrawArc arc; bool raising, swelled; double liftedAt = -9; int waves; bool raiseShown;
         public HandRaise Raise => raise; public DrawArc Arc => arc; public bool RaiseSeen { get; private set; }      // RaiseSeen：玩家抬過一次就不再提示，和示範一樣只記到程式關閉
         public void ForgetRaiseHints() { RaiseSeen = raiseShown = false; waves = 0; }                                  // 檢查用：當作剛開程式
         public bool CanRaise => raising && cards != null && !cards.Over && CurrentDrawer != Actor.Player && openFan == null && CardStep != "pair" && hand.Visible && hand.Count > 0;
@@ -36,16 +36,16 @@ namespace Slice
         void Edges(Actor? from) { foreach (var kv in stage.Fans) { kv.Value.Edge = kv.Key == from; if (kv.Key != from) kv.Value.EdgeWide = false; } hand.Edge = from == Actor.Player; }
         void ShowTurn(Actor drawer, Actor from) { TurnTarget = from; arc.Show(() => CardsEnd(from, drawer), () => CardsEnd(drawer, from)); Edges(from); }
         void HideTurn() { arc?.Hide(); if (hand != null) Edges(null); }
-        void StopRaise() { raising = false; raise.Reset(); ClearRow(); HideTurn(); }
+        void StopRaise() { raising = false; liftedAt = -9; raise.Reset(); ClearRow(); HideTurn(); }
 
-        // 牌沿著弧線飛；另外兩人的視線跟著牌。誰抽誰、抽到什麼都一樣
-        IEnumerator FlyArc(Transform q, Actor drawer, Vector3 size, float sec)
+        // 牌沿著弧線飛；沒參與的第三個人視線跟著牌。誰抽誰、抽到什麼都一樣
+        IEnumerator FlyArc(Transform q, Actor drawer, Actor from, Vector3 size, float sec)
         {
             var p0 = q.position; var r0 = q.rotation; var s0 = q.localScale; var rot = stage.Cam.transform.rotation; var to = stage.Cast[drawer];
             yield return Tween(sec, k =>
             {
                 var at = Vector3.Lerp(p0, HandSpot(to), k); q.position = at + stage.Cam.transform.up * (arc.Bow * CardSize(1, at).x * 4 * k * (1 - k)); q.rotation = Quaternion.Slerp(r0, rot, k); q.localScale = Vector3.Lerp(s0, size, k);
-                foreach (var p in stage.Cast.Values) if (p.Actor != drawer) p.Look = q.position;
+                foreach (var p in stage.Cast.Values) if (p.Actor != drawer && p.Actor != from) p.Look = p.Actor == Actor.Player ? Vector3.Lerp(to.HeadAt, q.position, 0.5f) : q.position;      // 玩家的帽子大，只轉一半，才不會蓋到爺爺的腳
             });
         }
 

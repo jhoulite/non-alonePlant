@@ -43,8 +43,8 @@ namespace Slice
             CurrentDrawer = drawer; var t = F["turnPose"]; foreach (var p in stage.Cast.Values)
             {
                 bool on = p.Actor == drawer; if (outOf.Contains(p.Actor)) { p.Look = stage.Cast[drawer].HeadAt; continue; } p.Lean = on ? (float)t["lean"][Stage.Key(p.Actor)] : offer && p.Actor == target ? t.F("offerLean") : (float)t["othersLean"]; p.Roll = 0; var aim = TargetPoint(target); var local = p.Root.InverseTransformPoint(aim); p.Yaw = on ? Mathf.Clamp(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg, -1, 1) * (float)t["yaw"] : 0;
-                p.Look = on ? offer ? stage.Cast[target].HeadAt : aim : stage.Cast[drawer].HeadAt; int free = p.CardHand == 0 ? 1 : p.CardHand == 1 ? 0 : local.x < 0 ? 0 : 1; Vector3? rest = p.Actor == Actor.Player ? (Vector3?)null : new Vector3(free == 1 ? 0.2f : -0.2f, 0.2f, 0.36f), reach = on ? ReachPoint(p, target, 0.62f) : rest;
-                if (free == 1) p.HandR = reach; else p.HandL = reach; if (p.Actor == Actor.Player && !on) Idle(p); if (p.Actor == Actor.Player && !on) { p.Lean = offer && target == Actor.Player ? t.F("offerLean") : 2; p.Look = stage.Cast[drawer].HeadAt; }
+                p.Look = on ? p.Actor == Actor.Player ? offer ? aim : p.Look : offer ? stage.Cast[target].HeadAt : aim : stage.Cast[drawer].HeadAt; int free = p.CardHand == 0 ? 1 : p.CardHand == 1 ? 0 : local.x < 0 ? 0 : 1; Vector3? rest = p.Actor == Actor.Player ? (Vector3?)null : new Vector3(free == 1 ? 0.2f : -0.2f, 0.2f, 0.36f), reach = on ? ReachPoint(p, target, 0.62f) : rest;
+                if (free == 1) p.HandR = reach; else p.HandL = reach; if (p.Actor == Actor.Player && !on) Idle(p); if (p.Actor == Actor.Player && !on) { p.Lean = 2; p.Look = stage.Cast[drawer].HeadAt; }
             }
             if (stage.Fans.ContainsKey(drawer) && cards != null && cards.HandOf(drawer).Count > 0) HoldCards(stage.Cast[drawer], HoldAt.Draw); foreach (var a in stage.Fans.Keys) if (a != drawer && stage.Cast[a].CardHand >= 0) HoldCards(stage.Cast[a], !offer ? HoldAt.Rest : a == target ? HoldAt.Offer : HoldAt.Low);
             foreach (var kv in stage.Fans) kv.Value.Open = kv.Key == target ? drawer == Actor.Player ? 1 : 0.3f : 0; hand.MyTurn = drawer == Actor.Player;      // 被抽時只抬被抽的那張，整排升起只代表輪到你
@@ -64,10 +64,10 @@ namespace Slice
                 if (s.Action == "look") { me.Look = TargetPoint(from); MaybeGrandpaShows(who, from); MaybeWave(who, from); }
                 if (s.Action == "reach") { bool mine = from == Actor.Player; pick = cards.BotPick(mine ? raise.Raised : -1); if (mine && raise.Raised >= 0) { rowRaised = raise.Raised; rowRaisedCard = hand.CardAt(rowRaised); rowTaken = pick == rowRaised; } if (mine) rowSwaps = raise.Swaps; ReachFor(me, from); }
                 if (s.Action == "hold") { if (from == Actor.Player) hand.Raised = pick; else stage.Fans[from].Raised = pick; yield return Wait(0.35f); Moment((who == Actor.Stranger ? "拍5_陌生人抽" : "拍5_爺爺抽") + (from == Actor.Player ? "玩家" : from == Actor.Grandpa ? "爺爺" : "陌生人")); }
-                if (s.Action == "pull") { fly = TakeCard(from, pick); if (from == Actor.Player) { raise.Reset(); raise.Lock(); hand.Lifted = -1; } else stage.Fans[from].Lifted = -1; cards.Draw(pick); HideTurn(); PoseTurn(who, from, false); yield return FlyArc(fly, who, CardSize(4, HandSpot(me)), s.Duration * 0.95f); PoseTurn(who, from, false); }
+                if (s.Action == "pull") { fly = TakeCard(from, pick); if (from == Actor.Player) { raise.Reset(); raise.Lock(); hand.Lifted = -1; } else stage.Fans[from].Lifted = -1; cards.Draw(pick); HideTurn(); PoseTurn(who, from, false); yield return FlyArc(fly, who, from, CardSize(4, HandSpot(me)), s.Duration * 0.95f); PoseTurn(who, from, false); }
                 while (SliceClock.Now < end) { if (fly != null) fly.position = HandSpot(me); yield return null; }
             }
-            yield return PlaceCard(who, timing, fly); raise.Reset();
+            yield return PlaceCard(who, timing, fly); if (from == Actor.Player) raise.Reset();      // 別人互抽時先抬好的，留到自己被抽
         }
         void ReachFor(Puppet p, Actor from) { p.Follow = 3.2f; p.Lean += 4; p.Yaw += (p.CardHand == 1 ? 1 : -1) * (float)F["turnPose"]["reachTwist"];      // 伸出去的那邊肩膀往前轉
             var r = ReachPoint(p, from, 0.85f); if (p.CardHand == 1) p.HandL = r; else p.HandR = r; }
@@ -106,7 +106,7 @@ namespace Slice
         float thinkSec; readonly PressToDraw drawPress = new PressToDraw();
         IEnumerator MyTurn(Actor from)
         {
-            var t = balance.card.playerTiming; ClearRow(); raise.Reset(); ShowTurn(Actor.Player, from); LogStep(Actor.Player, new TurnStep("turnShift", "lean", "", 0, t.turnShift)); yield return Wait(t.turnShift); CardStep = "think"; var fan = openFan = stage.Fans[from]; selected = -1; drawPress.Reset(); double start = SliceClock.Now; int take = -1; float seen = 0, upFor = 0, margin = F["raise"].F("marginH"); var owner = stage.Cast[from]; Me.Look = TargetPoint(from); var mouse = Input.Pos; if (!swelled) { swelled = true; Side(SwellOnce(fan)); }
+            var t = balance.card.playerTiming; ClearRow(); raise.Reset(); ShowTurn(Actor.Player, from); LogStep(Actor.Player, new TurnStep("turnShift", "lean", "", 0, t.turnShift)); yield return Wait(t.turnShift); CardStep = "think"; var fan = openFan = stage.Fans[from]; selected = -1; drawPress.Reset(); double start = SliceClock.Now; int take = -1; float seen = 0, upFor = 0, margin = F["raise"].F("marginH"); var owner = stage.Cast[from]; var mouse = Input.Pos; if (!swelled) { swelled = true; Side(SwellOnce(fan)); }
             yield return WaitPlayer("draw", () =>
             {
                 if ((Input.Pos - mouse).sqrMagnitude > 1e-6f) { mouse = Input.Pos; drawPress.MouseMoved(); } int over = OverUi && !drawPress.Holding ? -1 : fan.HitTest(stage.Cam, Input.Pos, drawPress.Holding ? margin : 0);
@@ -115,7 +115,7 @@ namespace Slice
                 fan.Raised = selected = drawPress.Raised; if (selected >= 0 && fan.Count >= 2) { seen += dt; if (seen > 0.4f) Moment("拍5_輪到玩家"); } return take >= 0;
             }, new Hint { Fan = fan, PointAt = () => fan.Center, Who = owner, Icon = "g_point", IconAt = () => fan.Center });
             thinkSec = (float)(SliceClock.Now - start); rowCancels = drawPress.Cancels; int i = Mathf.Clamp(take, 0, fan.Count - 1); openFan = null; fan.Rise = 0; fan.EdgeWide = false; fan.Raised = i; for (; upFor < F["raise"].F("quickLiftSec"); upFor += dt) yield return null;      // 點得很快時也先抬起，看得出抽了哪張
-            selected = -1; CardStep = "pull"; sound.Play("card_pull"); var fly = TakeCard(from, i); cards.Draw(i); HideTurn(); PoseTurn(Actor.Player, from, false); yield return FlyArc(fly, Actor.Player, CardSize(9, HandSpot(Me)), t.pull); PoseTurn(Actor.Player, from, false); CardStep = "quiet"; yield return Wait(t.quiet); yield return PlaceCard(Actor.Player, t, fly);
+            selected = -1; CardStep = "pull"; sound.Play("card_pull"); var fly = TakeCard(from, i); cards.Draw(i); HideTurn(); PoseTurn(Actor.Player, from, false); yield return FlyArc(fly, Actor.Player, from, CardSize(9, HandSpot(Me)), t.pull); PoseTurn(Actor.Player, from, false); CardStep = "quiet"; yield return Wait(t.quiet); yield return PlaceCard(Actor.Player, t, fly);
         }
 
         IEnumerator DealOut()
