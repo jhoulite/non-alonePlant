@@ -79,7 +79,7 @@ namespace Slice
         {
             if (over) { if (Input.Pressed && ui.FadeNow > 0.98f && Auto == null) Restart(Beat.Arrive, Environment.TickCount); return; }
             if (Input.Pressed && ui.ButtonAt(Input.Pos) == "leave") { ui.Btn("leave").Pulse = 1; Leave(); return; }      // 離開永遠一下就有效，不管開著什麼
-            if (Input.Cancel) { if (ui.WheelOpen) { ui.WheelOpen = false; ui.WheelHover = -1; } else if (ui.PanelOpen) ui.PanelOpen = false; else selected = -1; return; }      // Esc 只取消，不會離開
+            if (Input.Cancel) { if (ui.WheelOpen) { ui.WheelOpen = false; ui.WheelHover = -1; } else if (ui.PanelOpen) ui.PanelOpen = false; else drawPress.Cancel(); return; }      // Esc 只取消，不會離開
             var hover = OverUi ? null : SpotAt(Input.Pos); Vector3? glow = hover != null && hover.Ring ? hover.At() : glowAt.HasValue ? glowAt : Motion.Reduce && bobs.Count > 0 ? bobs[(int)(SliceClock.Now / 1.6) % bobs.Count].t.position : (Vector3?)null; ringA = Mathf.MoveTowards(ringA, glow.HasValue ? 1 : 0, dt * 6); if (glow.HasValue) { ring.position = new Vector3(glow.Value.x, 0.02f, glow.Value.z); ring.localScale = Vector3.one * (glowAt.HasValue ? 1.75f : 0.95f); } stage.Tint(ring, "tap_ring", new Color(1, 0.88f, 0.66f, 0.75f * ringA));
             if (ui.WheelOpen)
             {

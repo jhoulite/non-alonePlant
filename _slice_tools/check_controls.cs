@@ -9,8 +9,12 @@ g.Restart(Beat.Firewood, 3); g.Advance(1); Tap("btn:gesture"); Esc(); Is("Esc cl
 // 牌局
 g.Restart(Beat.Cards, 4242); Until("deck", 12); g.Advance(0.6f); g.LessonSeen = true; Tap("deck"); if (Until("pair", 12)) { g.Advance(0.5f); Tap("pair"); } bool sawBot = false, wrong = false, raisedOne = false; Until("card:0", 40); if (g.Targets().ContainsKey("card:0"))
 {
-    Tap("card:0"); Is("a click raises a card", g.Selected == 0); Esc(); Is("Esc drops the selection", g.Selected == -1 && !g.Flow.PlayerLeft);
-    for (int turn = 0; turn < 12 && !sawBot && !g.Cards.Over; turn++) { if (g.Targets().ContainsKey("card:0")) { Tap("card:0"); g.Advance(0.2f); Tap("btn:main"); } for (int k = 0; k < 400 && !g.Targets().ContainsKey("card:0"); k++) { g.Advance(0.05f); if (g.Targets().ContainsKey("pair")) Tap("pair"); if (g.CurrentDrawer == Actor.Grandpa && g.CardStep == "hold") { sawBot = true; wrong |= g.Hand.MyTurn; raisedOne |= g.Hand.Raised >= 0; } if (g.Cards == null || g.Cards.Over) break; } }
+    // 抽牌只按一下（作者 2026-12-26「四項一起開工」①）：滑過抬起、滑開取消、點一下就抽
+    void At(Vector2 p, bool down) { g.Input.Script(p, down); g.Advance(0.05f); } bool Mine() => g.CardStep == "think"; var c1 = g.Targets()["card:0"]; int n0 = g.Cards.HandOf(Actor.Player).Count;
+    At(c1, false); g.Advance(1); Is("hovering lifts a card and does not draw", g.Selected == 0 && Mine()); At(mid, false); Is("moving away lowers it", g.Selected == -1 && Mine());
+    At(c1, true); At(mid, true); At(mid, false); g.Advance(0.3f); Is("pressing, sliding off and letting go cancels", Mine()); At(c1, true); g.Input.Script(c1, true, true); g.Advance(0.05f); At(c1, false); g.Advance(0.3f); Is("Esc while pressing cancels and never leaves", Mine() && !g.Flow.PlayerLeft);
+    Is("no main button is needed to draw", !g.Targets().ContainsKey("btn:main")); Tap("card:0"); g.Advance(0.05f); Is("one click draws", !Mine(), g.CardStep);
+    for (int turn = 0; turn < 12 && !sawBot && !g.Cards.Over; turn++) { if (g.Targets().ContainsKey("card:0")) Tap("card:0"); for (int k = 0; k < 400 && !g.Targets().ContainsKey("card:0"); k++) { g.Advance(0.05f); if (g.Targets().ContainsKey("pair")) Tap("pair"); if (g.CurrentDrawer == Actor.Grandpa && g.CardStep == "hold") { sawBot = true; wrong |= g.Hand.MyTurn; raisedOne |= g.Hand.Raised >= 0; } if (g.Cards == null || g.Cards.Over) break; } }
 }
 Is("grandpa draws from the player: only that card lifts", sawBot && !wrong && raisedOne, $"seen={sawBot} wholeHandUp={wrong} one={raisedOne}");
 // 減少動態

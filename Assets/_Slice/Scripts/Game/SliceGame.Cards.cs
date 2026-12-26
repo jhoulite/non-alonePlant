@@ -96,19 +96,18 @@ namespace Slice
         }
         Func<Vector3> Above(float dx) => () => stage.Pile.position + Vector3.up * 0.42f + stage.Cam.transform.right * dx * 2.4f;
 
-        // 玩家：滑過或點一張，牌會抬起；再點一次或按主按鈕才抽。不限時
-        float thinkSec;
+        // 玩家：滑過抬起，按一下就抽（PressToDraw）。不限時
+        float thinkSec; readonly PressToDraw drawPress = new PressToDraw();
         IEnumerator MyTurn(Actor from)
         {
-            var t = balance.card.playerTiming; LogStep(Actor.Player, new TurnStep("turnShift", "lean", "", 0, t.turnShift)); yield return Wait(t.turnShift); CardStep = "think"; var fan = openFan = stage.Fans[from]; selected = -1; double start = SliceClock.Now; bool take = false; int before = -1; float seen = 0; var owner = stage.Cast[from];
+            var t = balance.card.playerTiming; LogStep(Actor.Player, new TurnStep("turnShift", "lean", "", 0, t.turnShift)); yield return Wait(t.turnShift); CardStep = "think"; var fan = openFan = stage.Fans[from]; selected = -1; drawPress.Cancel(); double start = SliceClock.Now; int take = -1; float seen = 0; var owner = stage.Cast[from];
             yield return WaitPlayer("draw", () =>
             {
-                int over = OverUi ? -1 : fan.HitTest(stage.Cam, Input.Pos);
-                if (Input.Pressed && !OverUi) { before = selected; if (over >= 0 && over != selected) { selected = over; sound.Play("card_touch"); cardHints.ValidInput(); fan.Bob = false; } else if (over < 0) selected = -1; }
-                else if (Input.Held && over >= 0 && before != selected) selected = over; else if (Input.Released && over >= 0 && over == before && over == selected) take = true;
-                if (Main && selected >= 0) take = true; fan.Raised = selected >= 0 ? selected : over; ui.Show("main", selected >= 0, "btn_main_draw"); if (selected >= 0 && fan.Count >= 2) { seen += dt; if (seen > 0.4f) Moment("拍5_輪到玩家"); } return take;
+                int over = OverUi ? -1 : fan.HitTest(stage.Cam, Input.Pos); if (over >= 0 && over != selected) { cardHints.Touch(); fan.Bob = false; }      // 正在挑牌，不算發呆
+                take = drawPress.Step(over, Input.Pressed, Input.Released); if (Input.Action && over >= 0) take = over; if (Input.Pressed && over >= 0) sound.Play("card_touch");
+                fan.Raised = selected = drawPress.Raised; if (selected >= 0 && fan.Count >= 2) { seen += dt; if (seen > 0.4f) Moment("拍5_輪到玩家"); } return take >= 0;
             }, new Hint { Fan = fan, PointAt = () => fan.Center, Who = owner, Icon = "g_point", IconAt = () => fan.Center });
-            thinkSec = (float)(SliceClock.Now - start); ui.Show("main", false); openFan = null; int i = Mathf.Clamp(selected, 0, fan.Count - 1); selected = -1; CardStep = "pull"; sound.Play("card_pull"); var fly = TakeCard(from, i); cards.Draw(i); yield return Fly(fly, () => HandSpot(Me), stage.Cam.transform.rotation, CardSize(9, HandSpot(Me)), t.pull, 0.1f); CardStep = "quiet"; yield return Wait(t.quiet); yield return PlaceCard(Actor.Player, t, fly);
+            thinkSec = (float)(SliceClock.Now - start); openFan = null; int i = Mathf.Clamp(take, 0, fan.Count - 1); selected = -1; CardStep = "pull"; sound.Play("card_pull"); var fly = TakeCard(from, i); cards.Draw(i); yield return Fly(fly, () => HandSpot(Me), stage.Cam.transform.rotation, CardSize(9, HandSpot(Me)), t.pull, 0.1f); CardStep = "quiet"; yield return Wait(t.quiet); yield return PlaceCard(Actor.Player, t, fly);
         }
 
         IEnumerator DealOut()
