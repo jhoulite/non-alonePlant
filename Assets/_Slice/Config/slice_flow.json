@@ -248,7 +248,21 @@
       ]
     },
     "reachTwist": 22,
-    "grandpaLegReach": 0.78
+    "grandpaLegReach": 0.78,
+    "offerNote": "第五版（UIUX §10-3）：被抽的人把牌往前遞、第三個人把牌收低；技術估計，單位公尺",
+    "offerForwardM": 0.1,
+    "offerUpM": 0.05,
+    "offerLean": 6,
+    "lowDownM": 0.06
+  },
+  "drawArc": {
+    "note": "誰抽誰的弧線，照 UIUX §10-3（單位 H＝畫面高的 %）。flowHPerSec＝圓點往抽牌的人流動多快，技術估計",
+    "bowH": 8, "gapH": 3, "smallH": 0.8, "largeH": 2, "edgeH": 0.3, "alpha": 0.6, "fadeSec": 0.3, "flowHPerSec": 4, "aboveHandH": 2
+  },
+  "cardEdge": { "note": "被抽的整排牌亮邊；停住時被抽的那張加寬", "allH": 0.4, "pickH": 0.8 },
+  "raise": {
+    "note": "被抽之前可以抬高一張，照 UIUX §10-4。wave＝第一次提示的小波浪；holdWaitSec＝鎖定時手指還按著，最多多等幾秒；機率在 slice_balance.json",
+    "liftH": 4, "holdWaitSec": 2, "waveH": 2, "waveStepSec": 0.16, "waveEachSec": 0.5, "waveTimes": 2, "nudgeH": 1.2, "pressH": 1, "marginH": 2, "quickLiftSec": 0.15, "soundGapSec": 0.12, "swellAtSec": 2, "swellSec": 1.8, "swellH": 1.6
   },
   "hints": {
     "note": "作者 2026-12-25「照五點先改」，秒數和規則由平衡同日核對；手算和判斷，未經真人試玩。輪到玩家抽牌時不用這組，維持 slice_balance.json 的 10／25／45。softBeats：不先動也不指",

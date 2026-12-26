@@ -21,6 +21,7 @@ namespace Slice
             if (LeaveAt != null && LeftAt < 0 && Stage() == LeaveAt && t.ContainsKey("btn:leave")) return "btn:leave";
             if (route == Route.Idle || LeftAt >= 0) return null; if (route == Route.Far) return t.ContainsKey("seat_far") ? "seat_far" : null; if (route == Route.Join && t.ContainsKey("seat_far")) return "seat_far"; if (route == Route.Join && game.Flow.Far) return game.Flow.Current >= Beat.Cook && t.ContainsKey("seat_near") ? "seat_near" : null; if (t.ContainsKey("panel:skip")) return "panel:skip"; if (route == Route.Skip && game.Flow.CanSkip) return "btn:settings";
             if (t.ContainsKey("wheel:ask")) return "wheel:ask"; if (t.ContainsKey("question")) return "btn:gesture"; foreach (var n in Order) if (t.ContainsKey(n)) return n;
+            if (route == Route.Full && game.CardStep == "think" && t.ContainsKey("raise:0") && raisedTurn != game.Cards.Records.Count) { raisedTurn = game.Cards.Records.Count; if (rng.NextDouble() < 0.6) { var own = t.Keys.Where(k => k.StartsWith("raise:")).ToArray(); return own[rng.Next(own.Length)]; } }      // 有時候抬高一張牌
             if (t.ContainsKey("pair")) return "pair"; var cards = t.Keys.Where(k => k.StartsWith("card:")).ToArray(); if (cards.Length > 0) return t.ContainsKey("btn:main") ? "btn:main" : cards[rng.Next(cards.Length)]; return t.ContainsKey("btn:main") ? "btn:main" : null;
         }
         string Stage() => game.Flow.Current == Beat.Cook ? "cook:" + game.Doing : game.Flow.Current == Beat.Cards ? "cards:" + (game.CardStep == "" ? "table" : (game.CurrentDrawer == Actor.Player && game.CardStep == "think" ? "myturn" : game.CardStep)) : game.Flow.Current.ToString();
@@ -34,7 +35,7 @@ namespace Slice
             bool leaveNow = LeaveAt != null && LeftAt < 0 && Stage() == LeaveAt; if (!leaveNow && LeftAt < 0 && route != Route.Idle && game.NextTap > 0) { if (SliceClock.Music >= game.NextTap + jitter) { at = game.Targets()["tap_pot"]; jitter = (rng.NextDouble() - 0.5) * 0.16; Clicks.Add("tap_pot"); Press(); } return; }
             if (game.Flow.Current == Beat.Arrive && SliceClock.Now < 6.2 && LeaveAt == null) return; var t = game.Targets(); if (SliceClock.Now < next && !leaveNow) return; var g = Choose(t); if (g == null) return; at = t[g]; Clicks.Add(g); next = SliceClock.Now + (g.StartsWith("card") ? 0.9 : 1.3); if (g == "btn:leave") LeftAt = SliceClock.Now; Press();
         }
-        double jitter; void Press() { game.Input.Script(at, false); phase = 1; }
+        int raisedTurn = -1; double jitter; void Press() { game.Input.Script(at, false); phase = 1; }
         public void OnMoment(string name) { if (outDir == null || Shots.Contains(name)) return; Shots.Add(name); game.StartCoroutine(Capture(name)); }
         IEnumerator Capture(string name)
         {

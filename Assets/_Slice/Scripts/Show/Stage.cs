@@ -90,7 +90,7 @@ namespace Slice
             {
                 var shadow = Quad("Shadow_" + a, lib.Mat("Soft"));
                 var p = new Puppet(a, lib.Model(a + "_Sit"), lib.Model(a + "_Stand"), lib.Mat("Character"), lib.Mat("CharacterHand"), shadow); p.Root.position = Seat(a); p.Face(SeatLook(a)); Cast[a] = p; contacts.Add(new Contact { Quad = shadow, Of = p.Root, Size = () => p.Standing ? Flow["shadow"].F("standM") : Flow["shadow"].F("sitM") });
-                if (a != Actor.Player) Fans[a] = new CardFan(Key(a), sc["fans"], lib.Mat("CardBack"));
+                if (a != Actor.Player) Fans[a] = new CardFan(Key(a), sc["fans"], lib.Mat("CardBack"), Flow["cardEdge"]);
             }
             Transform Under(string model, Vector3 at, float y, string mat) => Model(model, at + Vector3.up * y, mat);
             foreach (var a in new[] { Actor.Stranger, Actor.Grandpa }) { var u = sc["seats"][Key(a)]["under"]; var t = Under((string)u["model"], Seat(a), u.F("y"), (string)u["mat"]); if (a == Actor.Grandpa) GrandpaMat = t; }
@@ -106,7 +106,7 @@ namespace Slice
         public void Reset()
         {
             foreach (var t in new[] { Soup, Chili, BowlPlayer, BowlStranger, Deck, Keepsake }) t.gameObject.SetActive(false); foreach (var t in new[] { Pot, Tomato, FarMat, NearMat }) t.gameObject.SetActive(true);
-            foreach (var l in Logs) l.gameObject.SetActive(true); foreach (Transform c in Pile) Object.Destroy(c.gameObject); foreach (var f in Fans.Values) { f.SetCount(0); f.Open = 0; f.Bob = false; }
+            foreach (var l in Logs) l.gameObject.SetActive(true); foreach (Transform c in Pile) Object.Destroy(c.gameObject); foreach (var f in Fans.Values) { f.SetCount(0); f.Open = f.Rise = 0; f.Bob = f.Edge = f.EdgeWide = false; f.Lifted = -1; }
         }
         void Slab(Transform parent, int i, float yaw, bool top)
         {
@@ -125,7 +125,7 @@ namespace Slice
         }
         public static void Kill(Object o) { if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o); }
         public static Transform Part(Transform t, string name) => t.GetComponentsInChildren<Transform>(true).First(x => x.name == name);
-        public static Transform Quad(string name, Material m) { var q = GameObject.CreatePrimitive(PrimitiveType.Quad); q.name = name; Object.Destroy(q.GetComponent<Collider>()); var r = q.GetComponent<Renderer>(); r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; return q.transform; }
+        public static Transform Quad(string name, Material m) { var q = GameObject.CreatePrimitive(PrimitiveType.Quad); q.name = name; Kill(q.GetComponent<Collider>()); var r = q.GetComponent<Renderer>(); r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; return q.transform; }
         public void Tint(Transform quad, string tex, Color c) { mpb.Clear(); mpb.SetTexture("_BaseMap", Lib.Tex(tex)); mpb.SetColor("_BaseColor", c); quad.GetComponent<Renderer>().SetPropertyBlock(mpb); }
         public Transform CardQuad(string tex) { var q = Quad("Card", Lib.Mat("CardBack")); SetCardFace(q, tex); return q; }
         public void SetCardFace(Transform q, string tex) { mpb.Clear(); mpb.SetTexture("_BaseMap", Lib.Tex(tex)); mpb.SetColor("_BaseColor", new Color(0.95f, 0.92f, 0.88f)); q.GetComponent<Renderer>().SetPropertyBlock(mpb); }

@@ -16,7 +16,7 @@ namespace Slice
 
         IEnumerator CardTable()
         {
-            cards = null; pairTaught = false; outOf.Clear(); HomeDeck(); stage.BowlPlayer.gameObject.SetActive(false); stage.BowlStranger.gameObject.SetActive(false); stage.Tomato.gameObject.SetActive(false); stage.Chili.gameObject.SetActive(false); TidyLogs(); if ((stage.Pot.position - stage.Layout["scene"]["pot"].V3()).magnitude > 0.1f) yield return PlacePot("aside"); stage.Steam.Rate = 2;
+            cards = null; pairTaught = swelled = false; StopRaise(); outOf.Clear(); HomeDeck(); stage.BowlPlayer.gameObject.SetActive(false); stage.BowlStranger.gameObject.SetActive(false); stage.Tomato.gameObject.SetActive(false); stage.Chili.gameObject.SetActive(false); TidyLogs(); if ((stage.Pot.position - stage.Layout["scene"]["pot"].V3()).magnitude > 0.1f) yield return PlacePot("aside"); stage.Steam.Rate = 2;
             Stranger.Look = stage.Deck.position; Stranger.Play(Move.Give); yield return Wait(0.5f); stage.Deck.gameObject.SetActive(true); sound.Play("card_gather"); yield return Wait(0.9f); Stranger.Look = Me.HeadAt; Me.Look = Stranger.HeadAt; Stranger.Play(Move.Ask); Bubble(Stranger, "card_back", 3);
             AddSpot("deck", stage.Deck, 8, 0.08f); ui.Show("main", true, "g_nod"); Side(MomentIn(0.6f, "拍5_邀請")); yield return WaitPlayer("deck", () => Main || Clicked("deck") || gesture == "nod", new Hint { Bobs = new[] { stage.Deck }, PointAt = () => stage.Deck.position + Vector3.up * 0.1f, Icon = "g_nod" }, B("strangerTakesOverSec"));
             DropSpots(); ui.Show("main", false); if (gaveUp) { Stranger.Look = stage.Deck.position; Stranger.Play(Move.Give); yield return Wait(0.3f); PackCards(); yield return Wait(2); Idle(Stranger); flow.Complete(); yield break; }      // 沒回應就把牌收起來，不再問
@@ -25,43 +25,49 @@ namespace Slice
             Grandpa.EyesClosed = false; Grandpa.Look = stage.Deck.position; yield return Wait(0.8f); var g0 = Grandpa.Root.position; var r0 = Grandpa.Root.rotation; var to = stage.SeatLook(Actor.Grandpa) - stage.Seat(Actor.Grandpa); to.y = 0; for (int i = 0; i < 3; i++) { float a = i / 3f, b = (i + 1) / 3f; yield return Tween(0.6f, k => { float t = Mathf.Lerp(a, b, k); Grandpa.Root.position = Vector3.Lerp(g0, stage.Seat(Actor.Grandpa), t) + Vector3.up * 0.05f * Mathf.Sin(k * Mathf.PI); Grandpa.Root.rotation = Quaternion.Slerp(r0, Quaternion.LookRotation(to), t); }); sound.Play("footstep"); yield return Wait(0.18f); } Grandpa.LegReach = F["turnPose"].F("grandpaLegReach"); Grandpa.Play(Move.Give); yield return Wait(0.9f);
 
             if (!LessonSeen) yield return Lesson();
-            cards = CardGame.Deal(balance.card, rng); logs.redeals = cards.Redeals; HoldCards(Stranger); HoldCards(Grandpa); hand.Visible = true; hand.MyTurn = false; yield return DealOut(); stage.Deck.gameObject.SetActive(false); yield return DiscardPairs();
+            cards = CardGame.Deal(balance.card, rng); logs.redeals = cards.Redeals; HoldCards(Stranger); HoldCards(Grandpa); hand.Visible = true; hand.MyTurn = false; yield return DealOut(); stage.Deck.gameObject.SetActive(false); yield return DiscardPairs(); raising = true;
             while (cards.BeginTurn(out var drawer, out var target))
             {
                 PoseTurn(drawer, target); if (drawer == Actor.Player) yield return MyTurn(target); else yield return BotTurn(drawer, target);
                 foreach (var a in new[] { Actor.Stranger, Actor.Grandpa }) if (cards.HandOf(a).Count == 0) stage.Cast[a].CardHand = -1; if (cards.HandOf(Actor.Player).Count == 0 && logs.playerOutAt < 0) logs.playerOutAt = SliceClock.Now; Outs();
             }
-            yield return FinishGame(); flow.Complete();
+            StopRaise(); yield return FinishGame(); flow.Complete();
         }
 
         Vector3 ReachPoint(Puppet p, Actor target, float len) { var from = new Vector3(0, 0.42f, 0); var to = p.Root.InverseTransformPoint(TargetPoint(target)); to.y = p.Actor == Actor.Player ? to.y : (float)F["turnPose"]["reachY"][Stage.Key(p.Actor)]; return from + (to - from).normalized * len; }      // 手往下、往外伸，不貼著臉
-        void HoldCards(Puppet p, bool drawing = false) { var pose = stage.Layout["scene"]["poses"]["player"][Stage.Key(p.Actor)]; p.CardHand = (string)pose["holdHand"] == "R" ? 1 : 0; var turn = F["turnPose"]["hold"][Stage.Key(p.Actor)]; var at = drawing && turn != null ? turn.V3() : pose["hold"].V3(); if (p.CardHand == 1) p.HandR = at; else p.HandL = at; }
+        enum HoldAt { Rest, Draw, Offer, Low }      // 遞出去給人抽、不關自己的事就收低（UIUX §10-3）
+        void HoldCards(Puppet p, HoldAt how = HoldAt.Rest) { var pose = stage.Layout["scene"]["poses"]["player"][Stage.Key(p.Actor)]; p.CardHand = (string)pose["holdHand"] == "R" ? 1 : 0; var turn = F["turnPose"]["hold"][Stage.Key(p.Actor)]; var at = how == HoldAt.Draw && turn != null ? turn.V3() : pose["hold"].V3(); var more = F["turnPose"]; if (how == HoldAt.Offer) at += new Vector3(0, more.F("offerUpM"), more.F("offerForwardM")); if (how == HoldAt.Low) at.y -= more.F("lowDownM"); if (p.CardHand == 1) p.HandR = at; else p.HandL = at; }
         // 輪到誰：那個人前傾、空著的手伸向要抽的人；另外兩人幾乎坐直，只把頭轉過去。三個人都用同一套
-        void PoseTurn(Actor drawer, Actor target)
+        void PoseTurn(Actor drawer, Actor target, bool offer = true)
         {
             CurrentDrawer = drawer; var t = F["turnPose"]; foreach (var p in stage.Cast.Values)
             {
-                bool on = p.Actor == drawer; if (outOf.Contains(p.Actor)) { p.Look = stage.Cast[drawer].HeadAt; continue; } p.Lean = on ? (float)t["lean"][Stage.Key(p.Actor)] : (float)t["othersLean"]; p.Roll = 0; var aim = TargetPoint(target); var local = p.Root.InverseTransformPoint(aim); p.Yaw = on ? Mathf.Clamp(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg, -1, 1) * (float)t["yaw"] : 0;
-                p.Look = on ? aim : stage.Cast[drawer].HeadAt; int free = p.CardHand == 0 ? 1 : p.CardHand == 1 ? 0 : local.x < 0 ? 0 : 1; Vector3? rest = p.Actor == Actor.Player ? (Vector3?)null : new Vector3(free == 1 ? 0.2f : -0.2f, 0.2f, 0.36f), reach = on ? ReachPoint(p, target, 0.62f) : rest;
-                if (free == 1) p.HandR = reach; else p.HandL = reach; if (p.Actor == Actor.Player && !on) Idle(p); if (p.Actor == Actor.Player && !on) { p.Lean = 2; p.Look = stage.Cast[drawer].HeadAt; }
+                bool on = p.Actor == drawer; if (outOf.Contains(p.Actor)) { p.Look = stage.Cast[drawer].HeadAt; continue; } p.Lean = on ? (float)t["lean"][Stage.Key(p.Actor)] : offer && p.Actor == target ? t.F("offerLean") : (float)t["othersLean"]; p.Roll = 0; var aim = TargetPoint(target); var local = p.Root.InverseTransformPoint(aim); p.Yaw = on ? Mathf.Clamp(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg, -1, 1) * (float)t["yaw"] : 0;
+                p.Look = on ? offer ? stage.Cast[target].HeadAt : aim : stage.Cast[drawer].HeadAt; int free = p.CardHand == 0 ? 1 : p.CardHand == 1 ? 0 : local.x < 0 ? 0 : 1; Vector3? rest = p.Actor == Actor.Player ? (Vector3?)null : new Vector3(free == 1 ? 0.2f : -0.2f, 0.2f, 0.36f), reach = on ? ReachPoint(p, target, 0.62f) : rest;
+                if (free == 1) p.HandR = reach; else p.HandL = reach; if (p.Actor == Actor.Player && !on) Idle(p); if (p.Actor == Actor.Player && !on) { p.Lean = offer && target == Actor.Player ? t.F("offerLean") : 2; p.Look = stage.Cast[drawer].HeadAt; }
             }
-            if (stage.Fans.ContainsKey(drawer) && cards != null && cards.HandOf(drawer).Count > 0) HoldCards(stage.Cast[drawer], true); foreach (var a in stage.Fans.Keys) if (a != drawer && stage.Cast[a].CardHand >= 0) HoldCards(stage.Cast[a]);
+            if (stage.Fans.ContainsKey(drawer) && cards != null && cards.HandOf(drawer).Count > 0) HoldCards(stage.Cast[drawer], HoldAt.Draw); foreach (var a in stage.Fans.Keys) if (a != drawer && stage.Cast[a].CardHand >= 0) HoldCards(stage.Cast[a], !offer ? HoldAt.Rest : a == target ? HoldAt.Offer : HoldAt.Low);
             foreach (var kv in stage.Fans) kv.Value.Open = kv.Key == target ? drawer == Actor.Player ? 1 : 0.3f : 0; hand.MyTurn = drawer == Actor.Player;      // 被抽時只抬被抽的那張，整排升起只代表輪到你
         }
         Vector3 TargetPoint(Actor a) => a == Actor.Player ? Me.Root.TransformPoint(new Vector3(-0.1f, 0.45f, 0.4f)) : stage.Fans[a].Count > 0 ? stage.Fans[a].Center : stage.Cast[a].HeadAt;
 
         IEnumerator BotTurn(Actor who, Actor from)
         {
-            var timing = balance.card.timing.First(t => t.actor == who); var me = stage.Cast[who]; int pick = -1; Transform fly = null;
+            var timing = balance.card.timing.First(t => t.actor == who); var me = stage.Cast[who]; int pick = -1; Transform fly = null; ClearRow(); ShowTurn(who, from);
             foreach (var s in TurnScript.BeforePlace(timing))
             {
+                if (s.Action == "reach" && from == Actor.Player)      // 手要伸出去的那一刻鎖定。手指還按著就等放開，最多多等 2 秒；這時人停在「想」的姿勢
+                {
+                    for (float more = 0; raise.Holding && more < F["raise"].F("holdWaitSec"); more += dt) yield return null; raise.Lock();
+                }
                 LogStep(who, s); double end = SliceClock.Now + s.Duration;
-                if (s.Action == "reach") { pick = cards.BotPick(); ReachFor(me, from); }
-                if (s.Action == "hold") { if (from == Actor.Player) hand.Raised = pick; else stage.Fans[from].Raised = pick; yield return Wait(0.35f); Moment(who == Actor.Stranger ? "拍5_陌生人抽牌" : "拍5_爺爺抽牌"); }
-                if (s.Action == "pull") { fly = TakeCard(from, pick); cards.Draw(pick); var h = me; yield return Fly(fly, () => HandSpot(h), stage.Cam.transform.rotation, CardSize(4, HandSpot(h)), s.Duration * 0.95f, 0.15f); PoseTurn(who, from); }
+                if (s.Action == "look") { me.Look = TargetPoint(from); MaybeGrandpaShows(who, from); MaybeWave(who, from); }
+                if (s.Action == "reach") { bool mine = from == Actor.Player; pick = cards.BotPick(mine ? raise.Raised : -1); if (mine && raise.Raised >= 0) { rowRaised = raise.Raised; rowRaisedCard = hand.CardAt(rowRaised); rowTaken = pick == rowRaised; } if (mine) rowSwaps = raise.Swaps; ReachFor(me, from); }
+                if (s.Action == "hold") { if (from == Actor.Player) hand.Raised = pick; else stage.Fans[from].Raised = pick; yield return Wait(0.35f); Moment((who == Actor.Stranger ? "拍5_陌生人抽" : "拍5_爺爺抽") + (from == Actor.Player ? "玩家" : from == Actor.Grandpa ? "爺爺" : "陌生人")); }
+                if (s.Action == "pull") { fly = TakeCard(from, pick); if (from == Actor.Player) { raise.Reset(); raise.Lock(); hand.Lifted = -1; } else stage.Fans[from].Lifted = -1; cards.Draw(pick); HideTurn(); PoseTurn(who, from, false); yield return FlyArc(fly, who, CardSize(4, HandSpot(me)), s.Duration * 0.95f); PoseTurn(who, from, false); }
                 while (SliceClock.Now < end) { if (fly != null) fly.position = HandSpot(me); yield return null; }
             }
-            yield return PlaceCard(who, timing, fly);
+            yield return PlaceCard(who, timing, fly); raise.Reset();
         }
         void ReachFor(Puppet p, Actor from) { p.Follow = 3.2f; p.Lean += 4; p.Yaw += (p.CardHand == 1 ? 1 : -1) * (float)F["turnPose"]["reachTwist"];      // 伸出去的那邊肩膀往前轉
             var r = ReachPoint(p, from, 0.85f); if (p.CardHand == 1) p.HandL = r; else p.HandR = r; }
@@ -85,7 +91,7 @@ namespace Slice
         // 放牌：到這一刻才知道成不成對。沒成對和抽到鬼走完全一樣的路
         IEnumerator PlaceCard(Actor who, DrawTiming timing, Transform fly)
         {
-            var e = cards.Place(); LogShow(e); var step = TurnScript.Place(timing, e); bool teach = who == Actor.Player && e.Matched && !pairTaught; LogStep(who, step, teach); double end = SliceClock.Now + step.Duration; var r = cards.Records[cards.Records.Count - 1]; logs.draws.Add(new SliceLogs.DrawRow { drawer = Stage.Key(r.Drawer), target = Stage.Key(r.Target), card = r.Card, matched = r.Matched, thinkSec = who == Actor.Player ? thinkSec : -1 }); var p = stage.Cast[who];
+            var e = cards.Place(); LogShow(e); var step = TurnScript.Place(timing, e); bool teach = who == Actor.Player && e.Matched && !pairTaught; LogStep(who, step, teach); double end = SliceClock.Now + step.Duration; var r = cards.Records[cards.Records.Count - 1]; logs.draws.Add(new SliceLogs.DrawRow { drawer = Stage.Key(r.Drawer), target = Stage.Key(r.Target), card = r.Card, matched = r.Matched, thinkSec = who == Actor.Player ? thinkSec : -1, drawCancels = rowCancels, raised = rowRaised, raisedCard = rowRaisedCard, raiseSwaps = rowSwaps, raisedTaken = rowTaken }); ClearRow(); var p = stage.Cast[who];
             if (e.Matched)
             {
                 if (teach) { loose.Remove(fly); Destroy(fly.gameObject); hand.Add(r.Card); yield return Wait(0.5f); yield return DiscardByHand(e.PairKind); }      // 玩家第一次湊成對：先看到兩張在手上，自己丟
@@ -100,14 +106,16 @@ namespace Slice
         float thinkSec; readonly PressToDraw drawPress = new PressToDraw();
         IEnumerator MyTurn(Actor from)
         {
-            var t = balance.card.playerTiming; LogStep(Actor.Player, new TurnStep("turnShift", "lean", "", 0, t.turnShift)); yield return Wait(t.turnShift); CardStep = "think"; var fan = openFan = stage.Fans[from]; selected = -1; drawPress.Cancel(); double start = SliceClock.Now; int take = -1; float seen = 0; var owner = stage.Cast[from];
+            var t = balance.card.playerTiming; ClearRow(); raise.Reset(); ShowTurn(Actor.Player, from); LogStep(Actor.Player, new TurnStep("turnShift", "lean", "", 0, t.turnShift)); yield return Wait(t.turnShift); CardStep = "think"; var fan = openFan = stage.Fans[from]; selected = -1; drawPress.Reset(); double start = SliceClock.Now; int take = -1; float seen = 0, upFor = 0, margin = F["raise"].F("marginH"); var owner = stage.Cast[from]; Me.Look = TargetPoint(from); var mouse = Input.Pos; if (!swelled) { swelled = true; Side(SwellOnce(fan)); }
             yield return WaitPlayer("draw", () =>
             {
-                int over = OverUi ? -1 : fan.HitTest(stage.Cam, Input.Pos); if (over >= 0 && over != selected) { cardHints.Touch(); fan.Bob = false; }      // 正在挑牌，不算發呆
-                take = drawPress.Step(over, Input.Pressed, Input.Released); if (Input.Action && over >= 0) take = over; if (Input.Pressed && over >= 0) sound.Play("card_touch");
+                if ((Input.Pos - mouse).sqrMagnitude > 1e-6f) { mouse = Input.Pos; drawPress.MouseMoved(); } int over = OverUi && !drawPress.Holding ? -1 : fan.HitTest(stage.Cam, Input.Pos, drawPress.Holding ? margin : 0);
+                if (Input.Arrow != 0) drawPress.Move(Input.Arrow, fan.Count); take = drawPress.Step(over, Input.Pressed, Input.Released); if (Input.Action && !OverUi) take = drawPress.Confirm(); if (Input.Pressed && over >= 0) sound.Play("card_touch");
+                upFor += dt; if (drawPress.Raised != selected) { upFor = 0; fan.Rise = 0; if (drawPress.Raised >= 0) { cardHints.Touch(); fan.Bob = false; LiftSound(); } }      // 正在挑牌，不算發呆
                 fan.Raised = selected = drawPress.Raised; if (selected >= 0 && fan.Count >= 2) { seen += dt; if (seen > 0.4f) Moment("拍5_輪到玩家"); } return take >= 0;
             }, new Hint { Fan = fan, PointAt = () => fan.Center, Who = owner, Icon = "g_point", IconAt = () => fan.Center });
-            thinkSec = (float)(SliceClock.Now - start); openFan = null; int i = Mathf.Clamp(take, 0, fan.Count - 1); selected = -1; CardStep = "pull"; sound.Play("card_pull"); var fly = TakeCard(from, i); cards.Draw(i); yield return Fly(fly, () => HandSpot(Me), stage.Cam.transform.rotation, CardSize(9, HandSpot(Me)), t.pull, 0.1f); CardStep = "quiet"; yield return Wait(t.quiet); yield return PlaceCard(Actor.Player, t, fly);
+            thinkSec = (float)(SliceClock.Now - start); rowCancels = drawPress.Cancels; int i = Mathf.Clamp(take, 0, fan.Count - 1); openFan = null; fan.Rise = 0; fan.EdgeWide = false; fan.Raised = i; for (; upFor < F["raise"].F("quickLiftSec"); upFor += dt) yield return null;      // 點得很快時也先抬起，看得出抽了哪張
+            selected = -1; CardStep = "pull"; sound.Play("card_pull"); var fly = TakeCard(from, i); cards.Draw(i); HideTurn(); PoseTurn(Actor.Player, from, false); yield return FlyArc(fly, Actor.Player, CardSize(9, HandSpot(Me)), t.pull); PoseTurn(Actor.Player, from, false); CardStep = "quiet"; yield return Wait(t.quiet); yield return PlaceCard(Actor.Player, t, fly);
         }
 
         IEnumerator DealOut()

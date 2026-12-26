@@ -42,6 +42,12 @@ namespace Slice
         {
             var g = new GameObject(name, typeof(RectTransform), typeof(RawImage)); g.transform.SetParent(parent, false); var r = (RectTransform)g.transform; r.sizeDelta = new Vector2(wH, hH) * U; var i = g.GetComponent<RawImage>(); i.texture = tex == null ? null : lib.Tex(tex); i.color = col; i.raycastTarget = false; return r;
         }
+        // 圓角的實心底板，大小隨便拉，圓角不變形
+        public Image Rounded(Transform parent, string name, float radiusH)
+        {
+            var g = new GameObject(name, typeof(RectTransform), typeof(Image)); g.transform.SetParent(parent, false); var i = g.GetComponent<Image>(); i.raycastTarget = false; var t = lib.Tex("pill"); int half = t.width / 2;
+            i.sprite = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), half * 100f / (radiusH * U), 0, SpriteMeshType.FullRect, Vector4.one * (half - 1)); i.type = Image.Type.Sliced; return i;
+        }
         static Text Label(Transform parent, Font f, float sizeH, float widthH) { var g = new GameObject("Text", typeof(RectTransform), typeof(Text)); g.transform.SetParent(parent, false); var t = g.GetComponent<Text>(); t.font = f; t.fontSize = Mathf.RoundToInt(sizeH * U); t.alignment = TextAnchor.MiddleCenter; t.color = Cream; t.raycastTarget = false; t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow; t.rectTransform.sizeDelta = new Vector2(widthH, sizeH * 1.5f) * U; return t; }
         public static void At(RectTransform r, Vector2 wh) { r.anchorMin = r.anchorMax = new Vector2(wh.x / 100, 1 - wh.y / 100); r.anchoredPosition = Vector2.zero; }
         public void Texture(RawImage i, string tex) => i.texture = lib.Tex(tex);

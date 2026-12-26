@@ -5,6 +5,7 @@ Shader "Slice/CardBack"
     {
         _BaseMap ("Texture", 2D) = "white" {}
         _BaseColor ("Tint", Color) = (1,1,1,1)
+        _Solid ("Only the shape, one colour (card edge)", Float) = 0
     }
     SubShader
     {
@@ -23,6 +24,7 @@ Shader "Slice/CardBack"
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
                 half4 _BaseColor;
+                half _Solid;
             CBUFFER_END
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
@@ -37,7 +39,7 @@ Shader "Slice/CardBack"
             {
                 half4 c = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
                 clip(c.a - 0.5);
-                return half4(c.rgb * _BaseColor.rgb, 1);
+                return half4(lerp(c.rgb, 1, _Solid) * _BaseColor.rgb, 1);
             }
             ENDHLSL
         }

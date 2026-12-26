@@ -10,7 +10,7 @@ namespace Slice
     // 規則完全不動：牌在示範之後才發，玩家的對子在規則裡早就丟掉了，這裡只改「什麼時候演」。
     public sealed partial class SliceGame
     {
-        bool pairTaught; readonly HashSet<Actor> outOf = new HashSet<Actor>();
+        readonly PressToDraw pairPress = new PressToDraw(); bool pairTaught; readonly HashSet<Actor> outOf = new HashSet<Actor>();
 
         // 陌生人用三張攤開的牌示範：一對丟到中間，只剩焦木 → 放下、點頭、另外兩人攤手（和結尾同一套）→ 收回、洗牌
         IEnumerator Lesson()
@@ -31,14 +31,15 @@ namespace Slice
         // 玩家看得到、還留在手上的那一對：靠在一起輕輕起伏，點其中一張就一起丟出去。點到別張只抬一下
         IEnumerator DiscardByHand(int kind)
         {
-            pairTaught = true; CardStep = "pair"; hand.Gather(kind); hand.MyTurn = true; foreach (var f in stage.Fans.Values) f.Open = 0; foreach (var p in stage.Cast.Values) p.Look = p == Me ? stage.Pile.position : Me.HeadAt; double drop = 0; Side(MomentIn(1.5f, "拍5_丟第一對"));
+            pairTaught = true; CardStep = "pair"; hand.Gather(kind); hand.MyTurn = true; foreach (var f in stage.Fans.Values) f.Open = 0; foreach (var p in stage.Cast.Values) p.Look = p == Me ? stage.Pile.position : Me.HeadAt; pairPress.Reset(); var mouse = Input.Pos; Side(MomentIn(1.5f, "拍5_丟第一對"));
             Vector3 at(Vector2 v) => stage.Cam.ViewportToWorldPoint(new Vector3(v.x, v.y, 6.5f)); Vector3 first = default;      // 圖示淡出時牌已經不在手上，所以記住最後的位置
             yield return WaitPlayer("pair", () =>
             {
-                first = at(hand.VisiblePoint(0)); if (hand.Raised >= 0 && SliceClock.Now > drop) hand.Raised = -1;
-                int i = Input.Pressed && !OverUi ? hand.HitTest(Input.Pos) : -1; if (i < 0) return false; sound.Play("card_touch"); if (hand.InPair(i)) return true; hand.Raised = i; drop = SliceClock.Now + 0.45; return false;
+                first = at(hand.VisiblePoint(0)); if ((Input.Pos - mouse).sqrMagnitude > 1e-6f) { mouse = Input.Pos; pairPress.MouseMoved(); }
+                int over = OverUi && !pairPress.Holding ? -1 : hand.HitTest(Input.Pos, pairPress.Holding ? F["raise"].F("marginH") : 0); if (Input.Arrow != 0) pairPress.Move(Input.Arrow, hand.Count); int take = pairPress.Step(over, Input.Pressed, Input.Released); if (Input.Action && !OverUi) take = pairPress.Keyed ? pairPress.Raised : 0;      // 按下抬起、放開才丟、滑開取消；空白鍵直接丟那一對
+                hand.Cursor = pairPress.Holding || pairPress.Keyed ? pairPress.Raised : -1; if (Input.Pressed && over >= 0) sound.Play("card_touch"); if (take < 0) return false; if (hand.InPair(take)) return true; hand.Nudge(take); return false;
             }, new Hint { Own = true, PointAt = () => TargetPoint(Actor.Player), Icon = "g_point", IconAt = () => first }, F["lesson"].F("autoDiscardSec"));
-            hand.Raised = -1; hand.MyTurn = false; hand.PairKind = -1; string face = "card_large_" + PlayerHandView.Faces[kind]; var a = TakeCard(Actor.Player, 0); var b = TakeCard(Actor.Player, 0); foreach (var c in new[] { a, b }) stage.SetCardFace(c, face);
+            hand.Raised = hand.Cursor = -1; hand.MyTurn = false; hand.PairKind = -1; string face = "card_large_" + PlayerHandView.Faces[kind]; var a = TakeCard(Actor.Player, 0); var b = TakeCard(Actor.Player, 0); foreach (var c in new[] { a, b }) stage.SetCardFace(c, face);
             Side(PlayIn(0.26f, "card_pair")); yield return PairToPile(a, b, null); yield return Wait(0.45f); CardStep = "";
         }
 

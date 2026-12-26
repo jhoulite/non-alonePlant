@@ -23,14 +23,14 @@ namespace Slice
         void Awake()
         {
             Instance = this; Application.runInBackground = true; Application.targetFrameRate = 60; balance = Balance.Parse(library.balance.text); var fire = JsonConvert.DeserializeObject<FireConfig>(library.fire.text); power = new FirePower(fire, 7);
-            stage = new Stage(library, power); F = stage.Flow; sound = new SliceAudio(library, fire, power, stage.Campfire.position); ui = new Ui(library, stage.Layout, stage.Cam); Input.View = stage.Cam; hand = new PlayerHandView(ui, stage.Layout["playerHand"]);
+            stage = new Stage(library, power); F = stage.Flow; sound = new SliceAudio(library, fire, power, stage.Campfire.position); ui = new Ui(library, stage.Layout, stage.Cam); Input.View = stage.Cam; hand = new PlayerHandView(ui, stage.Layout["playerHand"], F["raise"], F["cardEdge"]); arc = new DrawArc(ui, F["drawArc"]);
             ring = Stage.Quad("HoverRing", library.Mat("Soft")); ring.rotation = Quaternion.Euler(90, 0, 0); foreach (var p in stage.Cast.Values) p.Footstep = () => sound.Play("footstep"); Restart(Beat.Arrive, Environment.TickCount);
         }
 
         // 從某一拍開始（自動試玩用）；平常都從拍 1
         public void Restart(Beat from, int seed, bool far = false)
         {
-            main?.Cancel(); cues.Clear(); PotGlow(false); side.Clear(); foreach (var q in loose.Concat(gathering)) if (q != null) Destroy(q.gameObject); loose.Clear(); gathering.Clear(); bobs.Clear(); openAt = -1; glowAt = null; spots.Clear(); ui.ClearIcons(); ui.HideAll(); ui.Line(null); stage.Reset(); stage.ClearPile(); stage.Steam.Clear(); sound.StopSfx(); hand.Set(new int[0]); hand.Visible = false; over = false; focusLost = false; cards = null; GhostShown = false; CardStep = ""; Doing = "";
+            main?.Cancel(); cues.Clear(); PotGlow(false); StopRaise(); side.Clear(); foreach (var q in loose.Concat(gathering)) if (q != null) Destroy(q.gameObject); loose.Clear(); gathering.Clear(); bobs.Clear(); openAt = -1; glowAt = null; spots.Clear(); ui.ClearIcons(); ui.HideAll(); ui.Line(null); stage.Reset(); stage.ClearPile(); stage.Steam.Clear(); sound.StopSfx(); hand.Set(new int[0]); hand.Visible = false; over = false; focusLost = false; cards = null; GhostShown = false; CardStep = ""; Doing = "";
             SliceClock.Reset(); flow = new SliceFlow(); rng = new System.Random(seed); logs = new SliceLogs { seed = seed }; stage.Light.SetDark(Dusk(from), true); stage.Light.SetBoost(1, 0); sound.Near = 0.3f; stage.Pot.position = stage.Place("potStart"); stage.Tomato.position = stage.Place("tomato"); stage.Chili.position = stage.Place("chili"); stage.Keepsake.position = stage.Place("keepsakeStart"); for (int i = 0; i < 3; i++) stage.Logs[i].position = stage.Place("logs") + new Vector3(i == 2 ? 0 : (i - 0.5f) * 0.14f, i == 2 ? 0.095f : 0, 0.02f * i);
             foreach (var p in stage.Cast.Values) { p.Root.gameObject.SetActive(true); p.Shadow.gameObject.SetActive(true); p.SetStanding(false); p.WalkSpeed = 0; p.StopMove(); p.ResetBlink(); p.LegReach = 1; p.EyesClosed = false; p.CardHand = -1; p.Root.position = stage.Seat(p.Actor); p.Face(stage.SeatLook(p.Actor)); Idle(p); }
             Grandpa.Root.position = stage.Place("grandpaDoze"); Grandpa.Face(Vector3.zero); Grandpa.EyesClosed = true; stage.Rig.Cut("walk"); ui.Fade(1, 0.01f); ui.Show("leave", true); ui.Show("settings", true); ui.Show("gesture", true);
@@ -52,11 +52,11 @@ namespace Slice
         public PlayerHandView Hand => hand; public int Selected => selected; public Transform RingView => ring;
         void Step(float d)
         {
-            dt = d; SliceClock.Tick(d); power.Tick(d); Auto?.Tick(d); Input.Tick(); Route();
+            dt = d; SliceClock.Tick(d); power.Tick(d); Auto?.Tick(d); Input.Tick(); Route(); StepHand();
             main.Step(); for (int i = 0; i < side.Count; i++) side[i].Step(); side.RemoveAll(r => r.Done);
             float since = (float)(SliceClock.Now - openAt); if (openAt >= 0 && since > (Motion.Reduce || glowAt.HasValue ? OpenGlowSec : OpenRiseSec)) StopBob();      // 開頭那一次做完就停
             foreach (var b in bobs) if (!Motion.Reduce) { var p = b.t.position; p.y = b.y + (openAt >= 0 ? 0.12f * Mathf.Sin(since / OpenRiseSec * Mathf.PI) : 0.045f * (1 + Mathf.Sin((float)SliceClock.Now * 3.2f))); b.t.position = p; }
-            TickPotGlow(); stage.Tick(d); hand.Tick(d); ui.SkipRow = flow.CanSkip; ui.Tick(d); sound.Tick(d); clicked = null; gesture = null;
+            TickPotGlow(); stage.Tick(d); hand.Tick(d); arc.Tick(d); ui.SkipRow = flow.CanSkip; ui.Tick(d); sound.Tick(d); clicked = null; gesture = null;
         }
 
         // ---- 輸入 ----
@@ -123,7 +123,7 @@ namespace Slice
             var d = new Dictionary<string, Vector2>(); if (over) return d;
             if (ui.WheelOpen) { foreach (var g in Ui.Gestures) d["wheel:" + g] = ui.WheelPos(g); return d; } if (ui.PanelOpen && ui.SkipRow) d["panel:skip"] = ui.PanelPos(2);
             foreach (var n in new[] { "leave", "settings", "gesture", "main" }) if (ui.Btn(n).On) d["btn:" + n] = ui.ButtonPos(n);
-            foreach (var s in spots) d[s.Name] = stage.Rig.View(s.At()); if (CardStep == "pair" && hand.PairKind >= 0) for (int i = 0; i < hand.Count; i++) d[i == 0 ? "pair" : hand.InPair(i) ? "pair2" : "own:" + i] = hand.VisiblePoint(i); if (openFan != null) for (int i = 0; i < openFan.Count; i++) d["card:" + i] = stage.Rig.View(openFan.VisiblePoint(i)); return d;
+            foreach (var s in spots) d[s.Name] = stage.Rig.View(s.At()); if (CardStep == "pair" && hand.PairKind >= 0) for (int i = 0; i < hand.Count; i++) d[i == 0 ? "pair" : hand.InPair(i) ? "pair2" : "own:" + i] = hand.VisiblePoint(i); if (CanRaise) for (int i = 0; i < hand.Count; i++) d["raise:" + i] = hand.VisiblePoint(i); if (openFan != null) for (int i = 0; i < openFan.Count; i++) d["card:" + i] = stage.Rig.View(openFan.VisiblePoint(i)); return d;
         }
 
         // ---- 流程 ----
@@ -139,7 +139,7 @@ namespace Slice
         public static string LogDir => Path.Combine(Application.persistentDataPath, "SliceLogs");
         void CloseBeat(bool skipped) { var r = logs.beats[logs.beats.Count - 1]; if (r.end > 0) return; r.end = SliceClock.Now; r.skipped = skipped; r.longPauses = hints.LongPauses(balance.log.longPauseSec) + cardHints.LongPauses(balance.log.longPauseSec); }
 
-        void Interrupt() { main.Cancel(); NextTap = -1; cues.Clear(); PotGlow(false); side.Clear(); sound.StopSfx(); ui.ClearIcons(); ui.Line(null); ui.Show("main", false); ui.WheelOpen = ui.PanelOpen = false; spots.Clear(); StopBob(); openFan = null; foreach (var p in stage.Cast.Values) p.StopMove(); }
+        void Interrupt() { main.Cancel(); NextTap = -1; cues.Clear(); PotGlow(false); StopRaise(); side.Clear(); sound.StopSfx(); ui.ClearIcons(); ui.Line(null); ui.Show("main", false); ui.WheelOpen = ui.PanelOpen = false; spots.Clear(); StopBob(); openFan = null; foreach (var p in stage.Cast.Values) p.StopMove(); }
         void Skip() { if (!flow.CanSkip) return; Interrupt(); CloseBeat(true); var from = flow.Current; if (cards != null && logs.loser == "") LogShow(cards.Leave()); if (from == Beat.Cards) PackCards(); foreach (var p in stage.Cast.Values) Idle(p); flow.Skip(); if (from == Beat.Firewood) foreach (var l in stage.Logs) if (l.position.y > 0.3f) l.gameObject.SetActive(false); main = new Routine(Play()); }
         void Leave()
         {

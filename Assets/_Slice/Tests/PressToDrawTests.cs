@@ -17,5 +17,11 @@ namespace Slice
         [Test] public void APressThatStartedElsewhereDoesNotDraw() { Frame(-1, true); Frame(2, true); Assert.AreEqual(-1, Frame(2, false)); }
         [Test] public void EscWhileHoldingCancels() { Frame(1, true); p.Cancel(); Assert.AreEqual(-1, Frame(1, false)); Assert.AreEqual(-1, Frame(1, true)); Assert.AreEqual(1, Frame(1, false), "the next press works again"); }
         [Test] public void AButtonHeldSinceBeforeTheTurnDoesNotDraw() { Assert.AreEqual(-1, p.Step(2, false, false)); Assert.AreEqual(-1, p.Step(2, false, true)); }
+        [Test] public void SlidingOffAndEscAreCountedAsCancels() { var p = new PressToDraw(); p.Step(1, true, false); p.Step(-1, false, false); p.Step(-1, false, true); Assert.AreEqual(1, p.Cancels); p.Step(2, true, false); p.Cancel(); Assert.AreEqual(2, p.Cancels); p.Cancel(); p.Step(-1, false, true); Assert.AreEqual(2, p.Cancels, "nothing was pressed"); p.Reset(); Assert.AreEqual(0, p.Cancels); }
+        [Test] public void ArrowKeysStartInTheMiddleAndStayUntilTheMouseMoves()
+        {
+            var p = new PressToDraw(); p.Step(-1, false, false); Assert.AreEqual(-1, p.Confirm()); p.Move(-1, 5); p.Step(-1, false, false); Assert.AreEqual(2, p.Raised); p.Move(-1, 5); p.Move(-1, 5); p.Move(-1, 5); p.Step(-1, false, false); Assert.AreEqual(0, p.Raised); Assert.AreEqual(0, p.Confirm());
+            p.MouseMoved(); p.Step(3, false, false); Assert.AreEqual(3, p.Raised); p.Move(1, 5); p.Step(3, false, false); Assert.AreEqual(4, p.Raised, "keys go on from the lifted card"); p.Cancel(); p.Step(-1, false, false); Assert.AreEqual(-1, p.Raised, "Esc puts it down");
+        }
     }
 }

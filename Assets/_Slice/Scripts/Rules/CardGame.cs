@@ -68,7 +68,8 @@ namespace Slice
             who = drawer; from = target; return true;
         }
 
-        public int BotPick() => rng.Next(hands[(int)target].Count);
+        // raised：玩家抬高第幾張（-1＝沒抬）。選牌只交給 BlindPick，它看不到牌；只有設定檔寫的那個人（爺爺）會上當
+        public int BotPick(int raised = -1) { bool can = target == Actor.Player && cfg.bait != null && drawer == cfg.bait.actor; return BlindPick.Choose(rng, hands[(int)target].Count, can ? raised : -1, can ? cfg.bait.chance : 0); }
 
         // 牌抽到半空中：還不知道成不成對，等放牌時才交出去
         public void Draw(int index) { if (inAir != null) throw new InvalidOperationException("a card is already in the air"); inAir = hands[(int)target][index]; hands[(int)target].RemoveAt(index); }
