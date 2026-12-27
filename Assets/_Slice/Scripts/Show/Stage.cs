@@ -39,20 +39,20 @@ namespace Slice
             sun.transform.rotation = Quaternion.Euler(Mathf.Atan(lng.F("castHeightM") / Long.LengthM) * Mathf.Rad2Deg, lng.F("azimuthDeg"), 0); Shader.SetGlobalFloat("_SliceShadowKept", Long.Kept); Shader.SetGlobalVector("_SliceShadow", new Vector4(lng.F("blurFootM"), lng.F("blurEndM"), lng.F("castHeightM"), lng.F("endLeft")));
         }
 
-        readonly Light fire, sun; readonly JToken night, dusk; readonly FirePower power; readonly Camera cam; readonly Transform[] flames; readonly Vector3[] flameScale; readonly float easeSec; float dark, darkTarget; double shown = 1; float boost = 1, boostTo = 1, boostRate = 1;
+        readonly Light fire, sun; readonly JToken night, dusk; readonly FirePower power; readonly Camera cam; readonly Transform[] flames; readonly Vector3[] flameScale; public readonly DuskPace Dusk; float dark => Dusk.Dark; double shown = 1; float boost = 1, boostTo = 1, boostRate = 1;
         public bool ReduceMotion { get => Motion.Reduce; set => Motion.Reduce = value; } public float Dark => dark;
         public LightView(JToken night, JToken cfg, JToken lng, FirePower power, Camera cam, Transform campfire)
         {
-            this.lng = lng; Long = new SunShadow(lng); this.night = night; dusk = cfg["dusk"]; easeSec = cfg.F("easeSec"); this.power = power; this.cam = cam; fire = new GameObject("FireLight").AddComponent<Light>(); fire.type = LightType.Point; fire.range = night["fire"].F("range"); fire.transform.position = campfire.position + Vector3.up * night["fire"].F("heightM");
+            this.lng = lng; Long = new SunShadow(lng); this.night = night; dusk = cfg["dusk"]; Dusk = new DuskPace(cfg); this.power = power; this.cam = cam; fire = new GameObject("FireLight").AddComponent<Light>(); fire.type = LightType.Point; fire.range = night["fire"].F("range"); fire.transform.position = campfire.position + Vector3.up * night["fire"].F("heightM");
             sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional; sun.shadows = LightShadows.None; RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.fog = false;
             flames = campfire.GetComponentsInChildren<Transform>().Where(t => t.name.StartsWith("Flame")).ToArray(); flameScale = flames.Select(f => f.localScale).ToArray(); Tick(0);
         }
         public void SetBoost(float v, float sec) { boostTo = v; boostRate = sec <= 0 ? 1e9f : Mathf.Abs(v - boost) / sec; }      // 只調燈光，不碰火勢數值和火聲
         public Vector3 SunDir => litDir;      // 光照的方向，不是影子的方向
-        public void SetDark(float v, bool now = false) { darkTarget = v; if (now) dark = v; }
+        public void SetDark(float v, bool now = false) { if (now) Dusk.Jump(v); else Dusk.Head(v); }      // 檢查和截圖用；遊戲裡走 Dusk.Go
         public void Tick(float dt)
         {
-            dark = Mathf.MoveTowards(dark, darkTarget, dt / easeSec); boost = Mathf.MoveTowards(boost, boostTo, dt * boostRate); double p = ReduceMotion ? 1 : power.Value; shown += (p - shown) * Ease.Follow(3, dt); float k = (float)shown, e = Mathf.Lerp(dusk.F("exposure"), 1, dark);
+            Dusk.Tick(dt); boost = Mathf.MoveTowards(boost, boostTo, dt * boostRate); double p = ReduceMotion ? 1 : power.Value; shown += (p - shown) * Ease.Follow(3, dt); float k = (float)shown, e = Mathf.Lerp(dusk.F("exposure"), 1, dark);
             Color Mix(JToken a, JToken b) => (Color.Lerp(a.Linear().linear, b.Linear().linear, dark) * e).gamma;
             RenderSettings.ambientLight = Mix(dusk["ambientLinear"], night["ambientLinear"]); sun.color = Color.Lerp(dusk["sunLinear"].Linear().linear, night["moon"]["colorLinear"].Linear().linear, dark).gamma; sun.intensity = Mathf.Lerp(dusk.F("sunIntensity"), night["moon"].F("intensity"), dark) * e; sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(dusk.F("elevationDeg"), night["moon"].F("elevationDeg"), dark), Mathf.Lerp(dusk.F("azimuthDeg"), night["moon"].F("azimuthDeg"), dark), 0); CastLong(dt);
             Shader.SetGlobalFloat("_SliceCharDim", (1 - night.F("characterSky")) * dark); fire.range = Mathf.Lerp(dusk.F("fireRange"), night["fire"].F("range"), dark);

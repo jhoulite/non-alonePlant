@@ -31,13 +31,12 @@ namespace Slice
         public void Restart(Beat from, int seed, bool far = false)
         {
             main?.Cancel(); cues.Clear(); PotGlow(false); StopRaise(); side.Clear(); foreach (var q in loose.Concat(gathering)) if (q != null) Destroy(q.gameObject); loose.Clear(); gathering.Clear(); bobs.Clear(); openAt = -1; glowAt = null; spots.Clear(); ui.ClearIcons(); ui.HideAll(); ui.Line(null); stage.Reset(); stage.ClearPile(); stage.Steam.Clear(); sound.StopSfx(); hand.Set(new int[0]); hand.Visible = false; over = false; focusLost = false; cards = null; GhostShown = false; CardStep = ""; Doing = "";
-            SliceClock.Reset(); flow = new SliceFlow(); rng = new System.Random(seed); logs = new SliceLogs { seed = seed }; stage.Light.SetDark(Dusk(from), true); stage.Light.SetBoost(1, 0); sound.Near = 0.3f; stage.Pot.position = stage.Place("potStart"); stage.Tomato.position = stage.Place("tomato"); stage.Chili.position = stage.Place("chili"); stage.Keepsake.position = stage.Place("keepsakeStart"); for (int i = 0; i < 3; i++) stage.Logs[i].position = stage.Place("logs") + new Vector3(i == 2 ? 0 : (i - 0.5f) * 0.14f, i == 2 ? 0.095f : 0, 0.02f * i);
+            SliceClock.Reset(); flow = new SliceFlow(); rng = new System.Random(seed); logs = new SliceLogs { seed = seed }; stage.Light.Dusk.JumpTo((int)from); stage.Light.SetBoost(1, 0); sound.Near = 0.3f; stage.Pot.position = stage.Place("potStart"); stage.Tomato.position = stage.Place("tomato"); stage.Chili.position = stage.Place("chili"); stage.Keepsake.position = stage.Place("keepsakeStart"); for (int i = 0; i < 3; i++) stage.Logs[i].position = stage.Place("logs") + new Vector3(i == 2 ? 0 : (i - 0.5f) * 0.14f, i == 2 ? 0.095f : 0, 0.02f * i);
             foreach (var p in stage.Cast.Values) { p.Root.gameObject.SetActive(true); p.Shadow.gameObject.SetActive(true); p.SetStanding(false); p.WalkSpeed = 0; p.StopMove(); p.ResetBlink(); p.LegReach = 1; p.EyesClosed = false; p.CardHand = -1; p.Root.position = stage.Seat(p.Actor); p.Face(stage.SeatLook(p.Actor)); Idle(p); }
             Grandpa.Root.position = stage.Place("grandpaDoze"); Grandpa.Face(Vector3.zero); Grandpa.EyesClosed = true; stage.Rig.Cut("walk"); ui.Fade(1, 0.01f); ui.Show("leave", true); ui.Show("settings", true); ui.Show("gesture", true);
             if (from > Beat.Arrive) { flow.Sit(far); while (flow.Current < from) flow.Complete(); if (far) { Me.Root.position = stage.Place("farSeat"); Me.Face(Vector3.zero); } stage.Rig.Cut(far ? "far" : "sit"); sound.Near = far ? 0.55f : 1; ui.Fade(0, 0.3f); }
             foreach (var p in stage.Cast.Values) p.Snap(); main = new Routine(Play());
         }
-        float Dusk(Beat b) => (float)F["light"]["duskAtBeat"][Mathf.Clamp((int)b, 1, 6) - 1];
 
         void Update()
         {
@@ -131,7 +130,7 @@ namespace Slice
         {
             while (flow.Current != Beat.Ended)
             {
-                var b = flow.Current; hints = new HintTimer(F["hints"].ToObject<HintsConfig>(), (int)b); cardHints = new HintTimer(balance.hints, (int)b); logs.beats.Add(new SliceLogs.BeatRow { beat = (int)b, start = SliceClock.Now }); stage.Light.SetDark(Dusk(b)); stage.Rig.Go(b == Beat.Arrive ? "walk" : b == Beat.Farewell ? flow.Far ? "farewellFar" : "farewell" : flow.Far ? "far" : "sit"); Doing = b.ToString();
+                var b = flow.Current; hints = new HintTimer(F["hints"].ToObject<HintsConfig>(), (int)b); cardHints = new HintTimer(balance.hints, (int)b); logs.beats.Add(new SliceLogs.BeatRow { beat = (int)b, start = SliceClock.Now }); stage.Light.Dusk.Go((int)b); stage.Rig.Go(b == Beat.Arrive ? "walk" : b == Beat.Farewell ? flow.Far ? "farewellFar" : "farewell" : flow.Far ? "far" : "sit"); Doing = b.ToString();
                 yield return b == Beat.Arrive ? Arrive() : b == Beat.Farewell ? Farewell() : flow.Far ? FarBeat(b) : b == Beat.Firewood ? Firewood() : b == Beat.Ask ? AskForChili() : b == Beat.Cook ? CookTogether() : CardTable(); CloseBeat(false);
             }
             over = true; ui.HideAll(); LastLog = logs.Save(Auto == null ? LogDir : Path.Combine(LogDir, "自動試玩")); Auto?.Finished();

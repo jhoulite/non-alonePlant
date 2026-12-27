@@ -1,15 +1,15 @@
-using System; using System.Collections.Generic; using System.Linq; using System.Reflection; using Slice; using UnityEngine; using UnityEngine.Rendering.Universal;
+using System; using System.Collections.Generic; using System.Linq; using Slice; using UnityEngine; using UnityEngine.Rendering.Universal;
 // 播放中執行（第六版長影子）：自動玩各種路線，每半秒把同一格畫兩次（有、沒有長影子），確認只有地面和坐墊會變；人、臉、牌、鍋、食材、火焰上的像素都不能變
 // ROUTE 換成 Full／Far／Skip／Join 或 leave:Firewood 這種寫法；FORCE 換成 -1（照遊戲的天色）或 0～1（每次取樣都假裝是那個天色，看最糟的情況）
-const BindingFlags P = BindingFlags.Instance | BindingFlags.NonPublic; var g = SliceGame.Instance; g.Hold = true; g.Suite = null; g.LessonSeen = false; var st = g.Stage; var cam = st.Cam; string route = "ROUTE"; float force = FORCE; const int W = 960, H = 540;
+var g = SliceGame.Instance; g.Hold = true; g.Suite = null; g.LessonSeen = false; var st = g.Stage; var cam = st.Cam; string route = "ROUTE"; float force = FORCE; const int W = 960, H = 540;
 bool leave = route.StartsWith("leave:"); g.Auto = new AutoPlayer(g, leave ? Route.LeaveCards : (Route)Enum.Parse(typeof(Route), route), null) { LeaveAt = leave ? route.Substring(6) : null }; g.Restart(Beat.Arrive, 21); g.LessonSeen = false; g.Hold = true;
-var flat = new Material(Shader.Find("Universal Render Pipeline/Unlit")); flat.SetColor("_BaseColor", Color.magenta); var fTarget = typeof(LightView).GetField("darkTarget", P); var data = cam.GetComponent<UniversalAdditionalCameraData>(); var rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); var tex = new Texture2D(W, H, TextureFormat.RGB24, false);
+var flat = new Material(Shader.Find("Universal Render Pipeline/Unlit")); flat.SetColor("_BaseColor", Color.magenta); var data = cam.GetComponent<UniversalAdditionalCameraData>(); var rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); var tex = new Texture2D(W, H, TextureFormat.RGB24, false);
 Color32[] Shot() { cam.targetTexture = rt; cam.Render(); cam.targetTexture = null; RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, W, H), 0, 0); tex.Apply(); RenderTexture.active = null; return tex.GetPixels32(); }
 int D(Color32 a, Color32 b) => Math.Max(Math.Abs(a.r - b.r), Math.Max(Math.Abs(a.g - b.g), Math.Abs(a.b - b.b)));
 int samples = 0, withShadow = 0, worst = 0, badPixels = 0; float widest = 0; string where = "-", wideAt = "-"; var beats = new SortedDictionary<string, int>(); var bad = new List<string>();
 for (int n = 0; n < 1400 && !g.Auto.Done && g.Flow.Current != Beat.Ended; n++)
 {
-    g.Advance(0.5f); float dark = st.Light.Dark, target = (float)fTarget.GetValue(st.Light); if (force >= 0) st.Light.SetDark(force, true); st.LongShadows(true); st.Tick(0); float kept = st.Light.Long.Kept; samples++;
+    g.Advance(0.5f); float dark = st.Light.Dark, target = st.Light.Dusk.Target; if (force >= 0) st.Light.SetDark(force, true); st.LongShadows(true); st.Tick(0); float kept = st.Light.Long.Kept; samples++;
     if (kept > 0.01f)
     {
         withShadow++; string b = g.Flow.Current + (g.CardStep == "" ? "" : ":" + g.CardStep); beats[b] = (beats.TryGetValue(b, out var c) ? c : 0) + 1; var on = Shot(); st.LongShadows(false); st.Tick(0); var off = Shot(); st.LongShadows(true); st.Tick(0);

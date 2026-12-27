@@ -317,7 +317,7 @@
       0.95,
       1.0
     ],
-    "easeSec": 12,
+    "easeSecAtBeat": [12, 40, 40, 40, 12, 12],
     "dusk": {
       "ambientLinear": [
         0.3,
