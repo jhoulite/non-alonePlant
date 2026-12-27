@@ -12,6 +12,7 @@ Shader "Slice/Toon"
         _CharDim ("Night dimming of sky light (characters only)", Range(0, 1)) = 0
         _SelfLit ("Self lit", Range(0, 1)) = 0
         _HandY ("Hand starts below (object Y)", Float) = -0.2
+        _GetsShadow ("Receives the long shadow (seats only)", Float) = 0
     }
     SubShader
     {
@@ -28,6 +29,7 @@ Shader "Slice/Toon"
             float _HandY;
             float _CharDim;
             float _SelfLit;
+            float _GetsShadow;
         CBUFFER_END
         float _SliceCharDim;      // 全場共用：入夜後，角色身上的環境光和月光變暗多少（火光不變）
         ENDHLSL
@@ -45,6 +47,8 @@ Shader "Slice/Toon"
             #pragma multi_compile _ _LIGHT_FALLOFF_QUADRATIC
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+            #include "SliceLongShadow.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; half4 color : COLOR; };
@@ -72,7 +76,8 @@ Shader "Slice/Toon"
                 half3 n = normalize(i.normalWS);
 
                 Light mainLight = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
-                half3 light = SampleSH(n) + mainLight.color * (Toon(dot(n, mainLight.direction)) * mainLight.shadowAttenuation);
+                half atten = _SliceLit.w > 0.5 ? (_GetsShadow > 0.5 ? LongShadow(i.positionWS, n, i.positionCS.xy) : 1) : mainLight.shadowAttenuation; float3 from = _SliceLit.w > 0.5 ? _SliceLit.xyz : mainLight.direction;
+                half3 light = SampleSH(n) + mainLight.color * (Toon(dot(n, from)) * atten);
 
                 light *= 1 - _SliceCharDim * _CharDim;
 

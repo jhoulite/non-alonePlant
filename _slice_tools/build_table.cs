@@ -45,7 +45,7 @@ Color ground; ColorUtility.TryParseHtmlString("#CFC6BA", out ground);
 mat("Character", toon, m => { m.SetFloat("_OutlineWidth", 2.5f); m.SetShaderPassEnabled("SRPDefaultUnlit", true); m.SetShaderPassEnabled("UniversalForwardOnly", false); });
 mat("CharacterHand", toon, m => { m.SetFloat("_OutlineWidth", 2.5f); m.SetFloat("_HandY", -0.2f); m.SetShaderPassEnabled("SRPDefaultUnlit", true); m.SetShaderPassEnabled("UniversalForwardOnly", true); });
 mat("Prop", toon, m => { m.SetShaderPassEnabled("SRPDefaultUnlit", false); m.SetShaderPassEnabled("UniversalForwardOnly", false); });
-mat("Ground", lit, m => { m.SetColor("_BaseColor", ground); m.SetFloat("_Smoothness", 0f); });
+mat("Ground", Shader.Find("Slice/Ground"), m => { m.SetColor("_BaseColor", ground); m.SetFloat("_GetsShadow", 1f); });
 mat("SeatStone", toon, m => { m.SetColor("_BaseColor", new Color(0.45f, 0.45f, 0.48f)); m.SetShaderPassEnabled("SRPDefaultUnlit", false); m.SetShaderPassEnabled("UniversalForwardOnly", false); });   // 壓暗，才不會和地面糊在一起
 mat("Pot", toon, m => { m.SetColor("_BaseColor", new Color(1.6f, 1.55f, 1.5f)); m.SetShaderPassEnabled("SRPDefaultUnlit", false); m.SetShaderPassEnabled("UniversalForwardOnly", false); });   // 底色調淺，暗處也認得出是鍋
 mat("PileCard", unlit, m => m.SetColor("_BaseColor", new Color(0.70f, 0.66f, 0.60f)));   // 牌的淺色邊

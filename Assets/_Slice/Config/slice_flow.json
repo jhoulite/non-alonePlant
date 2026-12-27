@@ -343,6 +343,14 @@
     },
     "farewellBoost": 1.25
   },
+  "longShadow": {
+    "note": "第六版：太陽的長影子，只落在地面和坐墊。數值照美術 2026-12-26 看過的版本；castHeightM 是算影子長度用的身高（坐著）。on 改成 false 就回到第五版的淡影，留給手機版",
+    "on": true,
+    "castHeightM": 1.07, "startM": 1.2, "longM": 3.2, "longAtDark": 0.5, "azimuthDeg": 60,
+    "fadeFrom": 0.38, "goneAt": 0.575,
+    "reduced": { "note": "減少動態：長度固定，只有淡入淡出。技術暫定，待美術看", "lengthM": 2.0, "swapSec": 0.4 },
+    "blurFootM": 0.015, "blurEndM": 0.08, "endLeft": 0.45, "contact": 0.6
+  },
   "shadow": {
     "note": "美術 2026-12-25：坐姿 1.7 m、往背火側偏；黃昏順夕陽拉長、冷紫色",
     "dusk": 0.75,
